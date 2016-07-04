@@ -73,7 +73,7 @@ new disk use [Advanced Format](https://en.wikipedia.org/wiki/Advanced_Format), a
     taille d'E/S (minimale / optimale) : 4096 octets / 4096 octets
 
 ###a3 - and the last question, what's the name of my pool ??
-Personaly, i use the same name of my 'hostname', say to this wiki, myPool = hostname 
+Personaly, i use the same name of my 'hostname', say to this wiki, myPool = zfsmonster 
 
 ###b - create pool
     Warning with 'ashift' below, if you're disk have Avanced Format, ashift=12, else ashift=9
@@ -82,5 +82,33 @@ Personaly, i use the same name of my 'hostname', say to this wiki, myPool = host
     -O compression=lz4 -O normalization=formD \
     -O xattr=sa -O acltype=posixacl \
     -R /mnt \
-    hostname /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3 
+    zfsmonster /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3 
     
+ok, now if u have an SSD
+    zpool add zfsmonster \
+    log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1 \
+    cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
+
+### 'Voila', now let's create filesystem (in hardmode ^^)
+  
+    # zfs create -o mountpoint=none -o canmount=off zfsmonster/ROOT
+    # zfs create -o mountpoint=/ zfsmonster/ROOT/gentoo
+    # zfs create zfsmonster/home
+    # zfs create -o canmount=off -o setuid=off -o exec=off zfsmonster/usr
+    # zfs create -o canmount=off -o setuid=off -o exec=off zfsmonster/var
+    # zfs create -o setuid=off zfsmonster/opt
+    ( place root in zfsmonster/home )
+    # zfs create -o mountpoint=/root zfsmonster/home/root
+    ( you can create user directory now or later )
+    # zfs create zfsmonster/home/<you're user>
+    ( if u compile kernel, exec=on bellow )
+    # zfs create -o exec=on zfsmonster/usr/src
+    ( exec=on bellow or you're cannot compile anything )
+    # zfs create -o exec=on zfsmonster/var/tmp
+    # zfs create zfsmonster/var/log
+    # zfs create zfsmonster/var/cache
+    # zfs create -o mountpoint=/var/lib/znc zfsmonster/var/znc
+    ( adapt bellow if u use postgres, mysql, or anything )
+    # zfs create -o mountpoint=/var/lib/postgresql zfsmonster/var/postgres
+    ( create musics, videos or nothing )
+    # zfs create zfsmonster/opt/musics
