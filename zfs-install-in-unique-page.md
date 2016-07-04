@@ -1,27 +1,27 @@
-##1 - Think how partitioning
+#1 - Disk Formatting  
 ***
+##a - Think how partitioning
 ###BIOS with GPT:
     partition 1 -> +2M - type BIOS BOOT (EF02)
     partition 2 -> +250M - type LINUX partition (8300)
     partition 3 -> ** - SOLARIS ROOT (BF00)
-***
+
 ###UEFI with GPT:    
     partition 1 -> +100M - type EFI Partition (EF00)
     partition 2 -> ** - SOLARIS ROOT (BF00)
-***
+
 ### If u have a SSD
-You can use it as a memory cache (named ARC),  
-you will need to create two partitions    
+You can use it as a memory cache (named ARC), you will need to create two partitions  
 one for zfs log ( 6G will be enough )    
 the rest will be reserved for zfs cache (a little SSD of 60G is good)  
     
     partition 1 -> +9G - type Solaris reserved 1 (BF07)
     partition 2 -> ** - type Solaris reserved 2 (BF08)
-***
-##2 - Clean older data
+
+##b - Clean older data
     # sgdisk -Z /dev/disk/by-id/xxx
 ***
-##3 - Go to practice
+##c - Go to practice
 I use gdisk for partition here:  
 
     BIOS
@@ -42,3 +42,45 @@ I use gdisk for partition here:
     n # partition 1 [enter], from beggining [enter], [+6G], code [BF07]
     n # partition 2 [enter], from beggining [enter], [enter], code [BF08]
     w
+
+#2 - Format and create pool and filesystem
+***
+###a - Preliminary, you'll need to answre a few questions ^^
+###a1 - what's my ***ing disk-id?
+From now, we will use only /dev/disk/by-id/<you're disk> instead of /dev/sdX  
+It's a recommand practice from ZOL  
+For find the good name, launch it:  
+    
+    # ls -l /dev/disk/by-id
+    example:
+    lrwxrwxrwx 1 root root  9  4 juil. 07:04 ata-KINGSTON_SMS200S360G_50026B72510FC8A5 -> ../../sdb
+    lrwxrwxrwx 1 root root 10  4 juil. 07:04 ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1 -> ../../sdb1
+    lrwxrwxrwx 1 root root 10  4 juil. 07:04 ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2 -> ../../sdb2
+    lrwxrwxrwx 1 root root  9  4 juil. 07:04 ata-ST9500423AS_S2V0QX6A -> ../../sda
+    lrwxrwxrwx 1 root root 10  4 juil. 07:04 ata-ST9500423AS_S2V0QX6A-part1 -> ../../sda1
+    lrwxrwxrwx 1 root root 10  4 juil. 07:04 ata-ST9500423AS_S2V0QX6A-part2 -> ../../sda2
+    lrwxrwxrwx 1 root root 10  4 juil. 07:04 ata-ST9500423AS_S2V0QX6A-part3 -> ../../sda3
+
+###a2 - My hard drive disk have ths ***ing Advanced Feature ??
+You will also need to know how munch sector use you're HDD, older disk use 512  
+new disk use [Advanced Format](https://en.wikipedia.org/wiki/Advanced_Format), and have 4096 because this is information used for created pool and this cannot be changed after !
+
+    # fdisk -l
+    example in my case, it's been an advanced format, older disk have only 512 everywhere:
+    Disque /dev/sda : 465,8 GiB, 500107862016 octets, 976773168 secteurs
+    Unités : secteur de 1 × 512 = 512 octets
+    Taille de secteur (logique / physique) : 512 octets / 4096 octets
+    taille d'E/S (minimale / optimale) : 4096 octets / 4096 octets
+
+###a3 - and the last question, what's the name of my pool ??
+Personaly, i use the same name of my 'hostname', say to this wiki, myPool = hostname 
+
+###b - create pool
+    Warning with 'ashift' below, if you're disk have Avanced Format, ashift=12, else ashift=9
+    # zpool create -o ashift=12 \
+    -O atime=off -O canmount=off \
+    -O compression=lz4 -O normalization=formD \
+    -O xattr=sa -O acltype=posixacl \
+    -R /mnt \
+    hostname /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3 
+    
