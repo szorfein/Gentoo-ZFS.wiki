@@ -1,5 +1,4 @@
-#1 - Think how partitioning
-
+##1 - Think how partitioning
 ***
 ###BIOS with GPT:
     partition 1 -> +2M - type BIOS BOOT (EF02)
@@ -22,11 +21,11 @@ the rest will be reserved for zfs cache (a little SSD of 60G is good)
 ##2 - Clean older data
     # sgdisk -Z /dev/disk/by-id/xxx
 ***
-##3 - Make change
-I use gfdisk for partition here:  
+##3 - Go to practice
+I use gdisk for partition here:  
 
     BIOS
-    # gfdisk /dev/disk/by-id/xxx
+    # gdisk /dev/disk/by-id/xxx
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+256M], code fs type [enter]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
