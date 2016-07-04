@@ -15,7 +15,7 @@ You can use it as a memory cache (named ARC), you will need to create two partit
 one for zfs log ( 6G will be enough )    
 the rest will be reserved for zfs cache (a little SSD of 60G is good)  
     
-    partition 1 -> +9G - type Solaris reserved 1 (BF07)
+    partition 1 -> +6G - type Solaris reserved 1 (BF07)
     partition 2 -> ** - type Solaris reserved 2 (BF08)
 
 ##b - Clean older data
@@ -85,30 +85,41 @@ Personaly, i use the same name of my 'hostname', say to this wiki, myPool = zfsm
     zfsmonster /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3 
     
 ok, now if u have an SSD
-    zpool add zfsmonster \
+
+    # zpool add zfsmonster \
     log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1 \
     cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
 
-### 'Voila', now let's create filesystem (in hardmode ^^)
+### 'Voila', now let's create filesystem (in hardmode)
   
+    main system:
     # zfs create -o mountpoint=none -o canmount=off zfsmonster/ROOT
     # zfs create -o mountpoint=/ zfsmonster/ROOT/gentoo
+    
+    home data with root and user (create now or later)
     # zfs create zfsmonster/home
+    # zfs create -o mountpoint=/root zfsmonster/home/root
+    # zfs create zfsmonster/home/<you're user>
+
+    just some abstract filesystem for place other directory
+    i suggest you do not make conmount=on bellow, or u will use legacy mode with fstab...
     # zfs create -o canmount=off -o setuid=off -o exec=off zfsmonster/usr
     # zfs create -o canmount=off -o setuid=off -o exec=off zfsmonster/var
     # zfs create -o setuid=off zfsmonster/opt
-    ( place root in zfsmonster/home )
-    # zfs create -o mountpoint=/root zfsmonster/home/root
-    ( you can create user directory now or later )
-    # zfs create zfsmonster/home/<you're user>
-    ( if u compile kernel, exec=on bellow )
+    
+    if u compile kernel, exec=on bellow
     # zfs create -o exec=on zfsmonster/usr/src
-    ( exec=on bellow or you're cannot compile anything )
+    
+    exec=on bellow or you're cannot compile anything
     # zfs create -o exec=on zfsmonster/var/tmp
     # zfs create zfsmonster/var/log
     # zfs create zfsmonster/var/cache
+    
+    u can add znc, tor, database and other...
     # zfs create -o mountpoint=/var/lib/znc zfsmonster/var/znc
-    ( adapt bellow if u use postgres, mysql, or anything )
+    
+    adapt bellow if u use postgres, mysql, or anything
     # zfs create -o mountpoint=/var/lib/postgresql zfsmonster/var/postgres
-    ( create musics, videos or nothing )
+    
+    populate /opt with musics, videos or nothing
     # zfs create zfsmonster/opt/musics
