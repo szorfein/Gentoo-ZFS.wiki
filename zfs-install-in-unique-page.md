@@ -1,17 +1,18 @@
 #1 - Disk Formatting  
 ***
 ##a - Think how partitioning
-###BIOS with GPT:
+
+    BIOS with GPT:
     partition 1 -> +2M - type BIOS BOOT (EF02)
     partition 2 -> +250M - type LINUX partition (8300)
     partition 3 -> ** - SOLARIS ROOT (BF00)
 
-###UEFI with GPT:    
+    UEFI with GPT:    
     partition 1 -> +100M - type EFI Partition (EF00)
     partition 2 -> ** - SOLARIS ROOT (BF00)
 
-### If u have a SSD
-You can use it as a memory cache (named ARC), you will need to create two partitions  
+In both case, if u have a SSD:
+You can use it as a memory cache (named [ARC](http://www.c0t0d0s0.org/archives/5329-Some-insight-into-the-read-cache-of-ZFS-or-The-ARC.html)), you will need to create two partitions  
 one for zfs log ( 6G will be enough )    
 the rest will be reserved for zfs cache (a little SSD of 60G is good)  
     
