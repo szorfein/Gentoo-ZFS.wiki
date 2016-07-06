@@ -1,3 +1,8 @@
+REFERENCE use for this wiki:
+https://wiki.gentoo.org/wiki/Non_root_Xorg
+https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
+
+
 ######################################################
 #1 - CLEAR DATA
 ***
@@ -90,14 +95,30 @@ SSD:
     # zfs create <pool name>/opt/musics
     # zfs set devices=off <pool name>
 
+#######################################################
+#5 - Populate system
+***
+
+    # cd /mnt
+    # wget -cv https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-2016XXXX.tar.bz2
+    # tar xvjpf stage3-*.tar.bz2 --xattrs
+
 ######################################################
-#5 - EXPORT - IMPORT
+#6 - EXPORT - IMPORT
 ***
 
     # zpool export <pool name>
     # zpool import -d /dev/disk/by-id -R /mnt <pool name>
 
-BIOS:
+Some dataset can fail to mount because directory are not empty, be carefull.
+All directory must be mount !
+
+
+#######################################################
+#7 - Mount dataset
+***
+
+BIOS and LEGACY:
 
     # mkdir -p /mnt/boot
     # mount /dev/sda2 /mnt/boot
@@ -107,17 +128,7 @@ UEFI:
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/sda2 /mnt/boot/efi
 
-#######################################################
-#6 - Populate system
-***
-
-    # cd /mnt
-    # wget -cv https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-2016XXXX.tar.bz2
-    # tar xvjpf stage3-*.tar.bz2 --xattrs
-
-#######################################################
-#7 - Mount dataset
-***
+IN ALL CASE:
 
     # mount -t proc proc /mnt/proc
     # mount --rbind /sys /mnt/sys
@@ -131,7 +142,17 @@ UEFI:
 
     # chroot /mnt /bin/bash
 
+    # source /etc/profile
+    # emerge-webrsync
+    # eselect profile list
+    # eselect profile set <number> # hardened/linux/amd64/no-multilib
+
+    # emerge --ask --update --deep --newuse @world
+
     # ln -s /usr/share/zoneinfo/Europe/Paris /etc/localtime
+    # emerge --config sys-libs/timezone-data 
+
+    # ln -sf /proc/self/mounts /etc/mtab
     
     # vim /etc/locale.gen
     fr_FR.UTF-8 UTF-8
@@ -145,20 +166,94 @@ UEFI:
     KEYMAP=fr-latin9
 
     # vim /etc/locale.conf
-    LANG=fr_FR.utf8
+    LANG="fr_FR.utf8" # or en_US.uft8, en_GB.utf8, etc...
 
     # vim /etc/portage/make.conf
     MAKEOPTS="-j3" # SET -j1 if u have only 2G RAM, yeah compilation will be slow.
-    USE="-* systemd udev acl xattr pax_kernel xtpax hardened"
+    USE="-* systemd udev acl xattr pax_kernel xtpax hardened unicode"
     PAX_MARKINGS="XT"
     LINGUAS=""
     VIDEO_CARS=""
     DONT_MOUNT_BOOT=1
     GRUB_PLATFORMS="efi-64 (UEFI) or i386-pc (BIOS)"
 
-Disable openrc, conflict with systemd
+Systemd
 
     # echo "<sys-apps/openrc-0.13.0" > /etc/portage/package.mask/openrc
+    # emerge --deselect sys-fs/udev
+    # vim /etc/systemd/journald.conf
+    SystemMaxUse=50M
+
+Repository
+    
+enable emerge-webrsync verification with gpg
+
+    # emerge --ask app-crypt/gentoo-keys
+    # vim /etc/portage/make.conf
+    FEATURES="webrsync-gpg"
+    PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
+
+    # emerge --ask app-crypt/gnupg
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
+
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --edit-key 0xDB6B8C1F96D8BF6D trust
+    gpg > 4
+    gpg > quit
+
+add repository
+
+    # mkdir -p /etc/portage/repos.conf
+    # mkdir -p /usr/local/portage
+    # vim /etc/portage/repos.conf/gentoo.conf
+    [DEFAULT]
+    main-repo = gentoo
+
+    [gentoo]
+    location = /usr/portage
+    sync-type = webrsync
+    sync-uri = rsync
+    sync-uri = rsync://rsync.gentoo.org/gentoo-portage
+    auto-sync = yes
+    force = eclass-overrides
+
+    # vim /etc/portage/repos.conf/ninjatools.conf
+    [Ninja-Tools]
+    location = /usr/local/portage
+    sync-type = git
+    sync-uri = https://github.com/szorfein/ninjatools.git
+    auto-sync = no
+
+Non-Root X
+
+    # vim /etc/portage/package.keywords
+    x11-base/xorg-server
+    x11-base/xorg-drivers
+    x11-drivers/xf86-input-keyboard
+    x11-drivers/xf86-input-mouse
+    x11-drivers/xf86-input-evdev
+    # Select from the following based on your video hardware, both may be needed for multi-GPU systems.
+    x11-drivers/xf86-video-nouveau
+    x11-drivers/xf86-video-intel
+
+    # echo "x11-base/xorg-server -suid" > /etc/portage/package.use/xorg-server
+    # emerge -uDNav xorg-server
+    # vim /etc/udev/rules.d/99-dev-input-group.rules
+    SUBSYSTEM=="input", ACTION=="add", GROUP="input"
+
+FSTAB
+    
+For BIOS:
+
+    # cat /etc/fstab
+    UUID="" /boot ext2 default 0 2
+
+FOR UEFI:
+
+    # blkid | grep vfat >> /etc/fstab
+    # vim /etc/fstab
+    UUID="" /boot/efi vfat noauto 0 1
+
+In Both case, fstab have only one line if u follow this guide
 
 #######################################################
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style) 
@@ -181,10 +276,21 @@ For systemd, look [here](https://cgit.freedesktop.org/systemd/systemd/tree/READM
 
     CONFIG_BLK_DEV_SD=y
 
-    // ZLIB
+    // ZLIB dep from ZFS
     CONFIG_CRYPTO_ZLIB=y
     CONFIG_ZLIB_INFLATE=y
     CONFIG_ZLIB_DEFLATE=y
+
+    // for mount vfat
+    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
+    CONFIG_NLS_ISO8859_1=y
+    CONFIG_FAT_DEFAULT_CODEPAGE=437
+    CONFIG_VFAT_FS=y
+    CONFIG_FAT_FS=y
+
+    // NTFS
+    CONFIG_NTFS_FS=y
+    CONFIG_NTFS_RW=y
 
     // SYSTEMD
     CONFIG_DEVTMPFS=y
@@ -355,8 +461,21 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 
 
 #######################################################
-#10 - INSTALL GRUB
+#10 - INSTALL DRACUT AND GRUB
 ***
+
+    # emerge -av grub dracut
+
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+
+    # vim /etc/dracut.conf
+    hostonly="yes"
+    dracutmodules+="bash kernel-modules rootfs-block udev-rules base fs-lib shutdown"
+    add_dracutmodules+="ustmount zfs"
+    filesystems+="zfs"
+
+    # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
 
 For BIOS and LEGACY:
 
@@ -371,6 +490,9 @@ For UEFI
 
 If problem with UEFI, try create entry manually
 
+    # mkdir -p /boot/efi/boot
+    # cp /boot/vmlinuz-* /boot/efi/boot/bootx64.efi
+
     # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\efi\boot\bootx64.efi" \
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
 
@@ -379,6 +501,13 @@ If problem with UEFI, try create entry manually
 #11 - CREATE GROUP, USER
 ***
 
+    # groupadd -g 666 procr
+    # groupadd input
+    # usermod -a -G input,video user
+    # gpasswd -a root procr
+    # gpasswd -a portage wheel
+
+    # passwd root
 
 #######################################################
 #12 - EXIT CHROOT, UMOUNT, REBOOT AND CYA :)
