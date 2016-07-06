@@ -221,6 +221,17 @@ Last command:
 
 ###4 b - download snapshot: (laster amd64-hardened+nomultilib)
 
+From now, you can again choose an other distribution GNU/Linux instead of gentoo,  
+it work if choose archlinux and populate data with:
+    
+    # pacstrap /mnt base  
+
+I don't have test with other distribution, sry :), if you're continious with this way, continue adapting the rest of this wiki.
+
+Resume at gentoo.  
+
+I recommand always choose amd64+nomultilib, even if you need multilib, u can chroot a 32 bit environnement later, it work fine even you play with wine !  
+
     # cd /mnt/
     # w3m https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/
     
