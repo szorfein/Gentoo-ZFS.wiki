@@ -1,6 +1,7 @@
-REFERENCE use for this wiki:
+REFERENCE use for this wiki:  
 https://wiki.gentoo.org/wiki/Non_root_Xorg
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
+https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS
 
 
 ######################################################
@@ -276,10 +277,17 @@ For systemd, look [here](https://cgit.freedesktop.org/systemd/systemd/tree/READM
 
     CONFIG_BLK_DEV_SD=y
 
-    // ZLIB dep from ZFS
-    CONFIG_CRYPTO_ZLIB=y
-    CONFIG_ZLIB_INFLATE=y
+    // ZFS
+    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
+    // REF: https://github.com/zfsonlinux/zfs/issues/1757
+    CONFIG_CRYPTO_DEFLATE=y
     CONFIG_ZLIB_DEFLATE=y
+    CONFIG_KALLSYMS=y
+    CONFIG_CRYPTO_LZ4=y
+    CONFIG_CRYPTO_LZ4HC=y
+    CONFIG_RD_LZ4=y
+    CONFIG_LZ4_DECOMPRESS=y
+    CONFIG_LZ4_COMPRESS=y
 
     // for mount vfat
     CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
@@ -326,17 +334,21 @@ For systemd, look [here](https://cgit.freedesktop.org/systemd/systemd/tree/READM
     # CONFIG_AUDIT=n
 
     // UEFI - DON'T NEED FOR BIOS SYSTEM
+    // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
+    CONFIG_RELOCATABLE=y
+    CONFIG_EFI=y
+    CONFIG_EFI_STUB=y
     CONFIG_FB_EFI=y
+    CONFIG_FRAMEBUFFER_CONSOLE=y
     CONFIG_EFI_VARS=y
+
     CONFIG_EFI_ESRT=y
     CONFIG_EFI_RUNTIME_MAP=y
     CONFIG_EFI_RUNTIME_WRAPPERS=y
     CONFIG_EFIVAR_FS=y
-    CONFIG_EFI_PARTITION=y
-    CONFIG_EFI=y
-    CONFIG_EFI_STUB=y
 
     // GPT
+    CONFIG_EFI_PARTITION=y
     CONFIG_CRYPTO_CRC32C=y
     CONFIG_CRC32=y
 
