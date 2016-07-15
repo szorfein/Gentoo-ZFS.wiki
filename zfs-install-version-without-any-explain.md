@@ -5,7 +5,13 @@ https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS
 
 
 ######################################################
-#1 - CLEAR DATA
+#0 - Change default keyboard 
+***
+
+    # loadkeys fr-latin9
+
+######################################################
+#1 - Clear old data
 ***
 
     # zpool destroy <name pool>
@@ -13,12 +19,12 @@ https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS
     # dd if=/dev/zero of=/dev/sda bs=1M
 
 ######################################################
-#2 - PARTITION HDD
+#2 - Partition HDD
 ***
 
 Old BIOS:
 
-    # sgdisk /dev/disk/by-id/
+    # gdisk /dev/disk/by-id/
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
@@ -26,27 +32,27 @@ Old BIOS:
 
 UEFI Legacy Mode:
 
-    # sgdisk /dev/disk/by-id/
+    # gdisk /dev/disk/by-id/
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF00]
     w
 
 UEFI PUR:
 
-    # sgidsk /dev/disk/by-id/
+    # gidsk /dev/disk/by-id/
     n # partition 1 [enter], from beginning [enter], [+126M], code [EF00]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF00]
     w
 
 SSD:
 
-    # sgdisk /dev/disk/by-id/
+    # gdisk /dev/disk/by-id/
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
     w
 
 #####################################################
-#3 - FORMAT HDD
+#3 - Format HDD
 ***
 
 BIOS:
@@ -60,7 +66,8 @@ UEFI:
 ZPOOL:
     
     # zpool create \
-    -o ashift=12 -o atime=off -O compression=lz4 
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 
     -O normalization=formD \
     -O mountpoint=/ -O canmount=off \
     -O xattr=sa -O acltype=posixacl \
@@ -73,15 +80,17 @@ SSD:
     cache /dev/disk/by-id/<ssd>-part2
   
 ######################################################
-#4 - DATASET
+#4 - Dataset
 ***
 
     # zfs create -o mountpoint=none -o canmount=off <pool name>/ROOT
-    # zfs create -o mountpoint=/ <pool name>/ROOT/<linux system>
+    # zfs create -o mountpoint=/ <pool name>/ROOT/gentoo
 
     # zfs create -o setuid=off <pool name>/home
+
     # zfs create -o canmount=off -o setuid=off -o exec=on <pool name>/usr
     # zfs create -o canmount=off -o setuid=off -o exec=off <pool name>/var
+
     # zfs create -o setuid=off <pool name>/opt
 
     # zfs create -o mountpoint=/root <pool name>/home/root
@@ -91,21 +100,31 @@ SSD:
 
     # zfs create <pool name>/var/log
     # zfs create -o com.sun:auto-snapshot=false <pool name>/var/cache
+    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o exec=on <pool name>/var/tmp
     # zfs create -o mountpoint=/var/lib/znc <pool name>/var/znc
-    # zfs create -o mountpoint=/var/lib/postgresql <pool name>/var/postgres
+
+database -> REF: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
+    # zfs create -o recordsize=8K -o mountpoint=/var/lib/postgresql <pool name>/var/postgres
+    # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql <pool name>/var/mysql
+
     # zfs create <pool name>/opt/musics
     # zfs set devices=off <pool name>
 
 #######################################################
-#5 - Populate system
+#5 - Populate system with stage3. 
 ***
 
     # cd /mnt
-    # wget -cv https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-2016XXXX.tar.bz2
+    # w3m https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/
+    
+go to :  
+    
+    releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-20160707.tar.bz2
+
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
 ######################################################
-#6 - EXPORT - IMPORT
+#6 - Export, import pool.
 ***
 
     # zpool export <pool name>
@@ -116,12 +135,11 @@ All directory must be mount !
 
 
 #######################################################
-#7 - Mount dataset
+#7 - Mount filesystem before chroot
 ***
 
 BIOS and LEGACY:
 
-    # mkdir -p /mnt/boot
     # mount /dev/sda2 /mnt/boot
 
 UEFI:
@@ -129,7 +147,7 @@ UEFI:
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/sda2 /mnt/boot/efi
 
-IN ALL CASE:
+In all case:
 
     # mount -t proc proc /mnt/proc
     # mount --rbind /sys /mnt/sys
@@ -138,21 +156,67 @@ IN ALL CASE:
     # mount --make-rslave /mnt/dev
 
 #######################################################
-#8 - Chroot and configure
+#8 - Configure and Chroot
 ***
 
-    # chroot /mnt /bin/bash
+    # cp -L /etc/resolv.conf /mnt/etc/
 
+    # vim /mnt/etc/portage/make.conf
+    MAKEOPTS="-j3" # SET -j1 if u have only 2G RAM, yeah compilation will be slow.
+    USE="-* systemd udev acl xattr pax_kernel xtpax hardened unicode nls ncurses ssl gpg lz4"
+    PAX_MARKINGS="XT"
+    PYTHON_TARGETS="python2_7 python3_4"
+    PYTHON_SINGLE_TARGET="python2_7"
+    LINGUAS="fr fr_FR or en en_US or ..."
+    VIDEO_CARS="intel i965 or nouveau or radeon"
+    DONT_MOUNT_BOOT=1
+    INPUT_DEVICES="evdev"
+    GRUB_PLATFORMS="efi-64 (UEFI) or i386-pc (BIOS)"
+
+Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS). 
+
+Add repository:
+
+    # mkdir /mnt/etc/portage/repos.conf
+    # mkdir /mnt/usr/local/portage
+
+    # vim /mnt/etc/portage/repos.conf/gentoo.conf
+    [DEFAULT]
+    main-repo = gentoo
+
+    [gentoo]
+    location = /usr/portage
+    #sync-type = webrsync
+    sync-type = rsync
+    sync-uri = rsync
+    sync-uri = rsync://rsync.gentoo.org/gentoo-portage
+    auto-sync = yes
+    force = eclass-overrides
+
+    # vim /mnt/etc/portage/repos.conf/ninjatools.conf
+    [Ninja-Tools]
+    location = /usr/local/portage
+    sync-type = git
+    sync-uri = https://github.com/szorfein/ninjatools.git
+    auto-sync = no
+
+    # chroot /mnt /bin/bash
     # source /etc/profile
+
     # emerge-webrsync
     # eselect profile list
     # eselect profile set <number> # hardened/linux/amd64/no-multilib
 
-    # emerge --ask --update --deep --newuse @world
+    # echo "sys-libs/gdbm berkdb" > /etc/portage/package.use/gdbm
+    # echo "net-misc/openssh -X hpn sctp" > /etc/portage/package.use/openssh
+    # echo "dev-libs/openssl tls-heartbeat rfc3779" > /etc/portage/package.use/openssl
+    # echo "sys-kernel/hardened-sources symlink" > /etc/portage/package.use/hardened-sources
 
-    # ln -s /usr/share/zoneinfo/Europe/Paris /etc/localtime
+    # echo "=net-misc/openssh-7.2_p2" > /etc/portage/package.mask/openssh
+
+    # cp /usr/share/zoneinfo/Europe/Paris /etc/localtime
+    # echo "Europe/Paris" > /etc/timezone
     # emerge --config sys-libs/timezone-data 
-
     # ln -sf /proc/self/mounts /etc/mtab
     
     # vim /etc/locale.gen
@@ -169,14 +233,8 @@ IN ALL CASE:
     # vim /etc/locale.conf
     LANG="fr_FR.utf8" # or en_US.uft8, en_GB.utf8, etc...
 
-    # vim /etc/portage/make.conf
-    MAKEOPTS="-j3" # SET -j1 if u have only 2G RAM, yeah compilation will be slow.
-    USE="-* systemd udev acl xattr pax_kernel xtpax hardened unicode"
-    PAX_MARKINGS="XT"
-    LINGUAS=""
-    VIDEO_CARS=""
-    DONT_MOUNT_BOOT=1
-    GRUB_PLATFORMS="efi-64 (UEFI) or i386-pc (BIOS)"
+    # env-update && source /etc/profile
+    # emerge --ask --update --deep --newuse @world
 
 Systemd
 
@@ -201,29 +259,6 @@ enable emerge-webrsync verification with gpg
     gpg > 4
     gpg > quit
 
-add repository
-
-    # mkdir -p /etc/portage/repos.conf
-    # mkdir -p /usr/local/portage
-    # vim /etc/portage/repos.conf/gentoo.conf
-    [DEFAULT]
-    main-repo = gentoo
-
-    [gentoo]
-    location = /usr/portage
-    sync-type = webrsync
-    sync-uri = rsync
-    sync-uri = rsync://rsync.gentoo.org/gentoo-portage
-    auto-sync = yes
-    force = eclass-overrides
-
-    # vim /etc/portage/repos.conf/ninjatools.conf
-    [Ninja-Tools]
-    location = /usr/local/portage
-    sync-type = git
-    sync-uri = https://github.com/szorfein/ninjatools.git
-    auto-sync = no
-
 Non-Root X
 
     # vim /etc/portage/package.keywords
@@ -241,6 +276,38 @@ Non-Root X
     # vim /etc/udev/rules.d/99-dev-input-group.rules
     SUBSYSTEM=="input", ACTION=="add", GROUP="input"
 
+Hostname:
+
+    # echo "hostname" > /etc/hostname
+    # echo 'hostname="hostname"' > /etc/conf.d/hostname
+
+if no domain name:
+
+    # vim /etc/issus
+    This is \n (\s \m \r) \t
+
+Network:
+
+    # emerge -av netctl
+    # vim /etc/netctl/eth
+    Description="Eth"
+    Interface=enp1s0f2
+    Connection=ethernet
+    IP=static
+    Address=('192.168.1.33/24')
+    Gateway=('192.168.1.1')
+    DNS=('127.0.0.1')
+
+    # netctl enable eth
+
+Sudo:
+
+    # emerge -av sudo
+    # vim /etc/sudoers
+    User_Alias ADMINS = user
+    Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
+    ADMINS ALL=(ALL) ALL
+
 FSTAB
     
 For BIOS:
@@ -255,6 +322,12 @@ FOR UEFI:
     UUID="" /boot/efi vfat noauto 0 1
 
 In Both case, fstab have only one line if u follow this guide
+
+For a lot of memory (used for compilation):
+
+    # vim /etc/fstab
+    tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
+
 
 #######################################################
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style) 
@@ -515,11 +588,12 @@ If problem with UEFI, try create entry manually
 
     # groupadd -g 666 procr
     # groupadd input
-    # usermod -a -G input,video user
+    # useradd -m -G users,wheel,audio,video -s /bin/zsh user
     # gpasswd -a root procr
     # gpasswd -a portage wheel
 
     # passwd root
+    # passwd user
 
 #######################################################
 #12 - EXIT CHROOT, UMOUNT, REBOOT AND CYA :)
