@@ -103,8 +103,10 @@ SSD:
     # zfs create -o com.sun:auto-snapshot=false -o compression=off -o exec=on <pool name>/var/tmp
     # zfs create -o mountpoint=/var/lib/znc <pool name>/var/znc
 
-database -> REF: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
-    # zfs create -o recordsize=8K -o mountpoint=/var/lib/postgresql <pool name>/var/postgres
+
+Database -> REF: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases:
+
+    # zfs create -o recordsize=8K -o mountpoint=/var/lib/postgresql <pool name>/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql <pool name>/var/mysql
 
     # zfs create <pool name>/opt/musics
@@ -163,7 +165,9 @@ In all case:
 
     # vim /mnt/etc/portage/make.conf
     MAKEOPTS="-j3" # SET -j1 if u have only 2G RAM, yeah compilation will be slow.
-    USE="-* systemd udev acl xattr pax_kernel xtpax hardened unicode nls ncurses ssl gpg lz4"
+    USE="-* systemd udev acl xattr \   
+    pax_kernel xtpax hardened unicode \  
+    nls ncurses ssl gpg lz4"  
     PAX_MARKINGS="XT"
     PYTHON_TARGETS="python2_7 python3_4"
     PYTHON_SINGLE_TARGET="python2_7"
@@ -199,6 +203,8 @@ Add repository:
     sync-type = git
     sync-uri = https://github.com/szorfein/ninjatools.git
     auto-sync = no
+
+Chroot:  
 
     # chroot /mnt /bin/bash
     # source /etc/profile
@@ -296,7 +302,7 @@ Network:
     IP=static
     Address=('192.168.1.33/24')
     Gateway=('192.168.1.1')
-    DNS=('127.0.0.1')
+    DNS=('8.8.8.8')
 
     # netctl enable eth
 
@@ -305,7 +311,8 @@ Sudo:
     # emerge -av sudo
     # vim /etc/sudoers
     User_Alias ADMINS = user
-    Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
+    Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy \  
+    SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
 FSTAB
@@ -549,6 +556,8 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 #10 - INSTALL DRACUT AND GRUB
 ***
 
+    # echo "sys-boot/grub -libzfs" >> /etc/portage/profile/package.use.mask
+    # echo "sys-boot/grub libzfs" > /etc/portage/package.use/grub
     # emerge -av grub dracut
 
     # vim /etc/default/grub
