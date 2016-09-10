@@ -330,10 +330,19 @@ FOR UEFI:
 
 In Both case, fstab have only one line if u follow this guide
 
-For a lot of memory (used for compilation):
+If you have a lot of memory (like more than 4G), use one part for compilation:
 
     # vim /etc/fstab
     tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
+
+    # mount /var/tmp/portage
+    # echo "PORTAGE_TMPDIR="/var/tmp/notmpfs" > /etc/portage/env/notmpfs.conf
+    # mkdir /var/tmp/notmpfs
+    # chown portage:portage /var/tmp/notmpfs 
+    # chmod 775 /var/tmp/notmpfs 
+
+    Need for compile systemd:  
+    # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
 
 
 #######################################################
@@ -341,6 +350,7 @@ For a lot of memory (used for compilation):
 ***
 
 For systemd, look [here](https://cgit.freedesktop.org/systemd/systemd/tree/README)
+For wifi, look [here](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)
 
     # echo "sys-kernel/hardened-sources symlink" > \
     /etc/portage/package.use/hardened-sources
