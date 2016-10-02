@@ -182,7 +182,9 @@ Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS).
 Add repository:
 
     # mkdir /mnt/etc/portage/repos.conf
+    # mkdir /mnt/etc/portage/package.accept_keywords/
     # mkdir /mnt/usr/local/portage
+    # mkdir /mnt/usr/local/pentoo // if need pentest tools
 
     # vim /mnt/etc/portage/repos.conf/gentoo.conf
     [DEFAULT]
@@ -204,12 +206,23 @@ Add repository:
     sync-uri = https://github.com/szorfein/ninjatools.git
     auto-sync = no
 
+    # vim /mnt/etc/portage/repos.conf/pentoo.conf  
+    [pentoo]
+    location = /usr/local/pentoo
+    sync-type = git
+    sync-uri = https://github.com/pentoo-overlay.git
+    auto-sync = no
+
 Chroot:  
 
     # chroot /mnt /bin/bash
     # source /etc/profile
 
     # emerge-webrsync
+    # emaint sync -r Ninja-Tools
+    # emaint sync -r pentoo
+    # ln -s /usr/share/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer /etc/portage/package.accept_keywords/
+
     # eselect profile list
     # eselect profile set <number> # hardened/linux/amd64/no-multilib
 
@@ -349,23 +362,42 @@ If you have a lot of memory (like more than 4G), use one part for compilation:
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style) 
 ***
 
-For systemd, look [here](https://cgit.freedesktop.org/systemd/systemd/tree/README)
-For wifi, look [here](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)
-
     # echo "sys-kernel/hardened-sources symlink" > \
     /etc/portage/package.use/hardened-sources
-    # emerge -av "=sys-kernel/hardened-sources-4.6 ?? not exist on gentoo
+    # emerge -av "=sys-kernel/hardened-sources-4.6
     # cd /usr/src/linux
 
     # vim .config
 
-    // SCSI device support
-    CONFIG_SCSI_MOD=y
+    // SATA disk support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
     CONFIG_SCSI=y
-    CONFIG_SCSI_DMA=y
-    CONFIG_SCSI_PROC_FS=y
-
     CONFIG_BLK_DEV_SD=y
+    #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
+    CONFIG_ATA=y
+
+    // OLD IDE support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+    CONFIG_IDE=y
+    CONFIG_IDE_GD=y
+    CONFIG_IDE_GD_ATA=y
+    #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
+    #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
+    CONFIG_IDE_GENERIC=y
+
+    // CRYPT LUKS
+    // REF: https://wiki.gentoo.org/wiki/Dm-crypt
+    CONFIG_MODULES=y
+    CONFIG_MD=y
+    CONFIG_BLK_DEV_DM=y
+    CONFIG_DM_CRYPT=y
+    CONFIG_CRYPTO=y
+    CONFIG_CRYPTO=XTS=y
+    CONFIG_CRYPTO_SHA256=y
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_USER_API_SKCIPHER=y
+    CONFIG_BLK_DEV_INITRD=y
 
     // ZFS
     // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
@@ -386,11 +418,19 @@ For wifi, look [here](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)
     CONFIG_VFAT_FS=y
     CONFIG_FAT_FS=y
 
-    // NTFS
-    CONFIG_NTFS_FS=y
-    CONFIG_NTFS_RW=y
+    // NTFS - you will need to install sys-fs/ntfs3g too
+    CONFIG_FUSE_FS=y
+
+    // FAT - install sys-fs/dosfstools
+    CONFIG_VFAT_FS=y
+    CONFIG_FAT_DEFAULT_CODEPAGE=437
+    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
+
+    // TMPFS
+    CONFIG_TMPFS=y
 
     // SYSTEMD
+    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
     CONFIG_DEVTMPFS=y
     CONFIG_CGROUPS=y 
     CONFIG_INOTIFY_USER=y
@@ -445,6 +485,54 @@ For wifi, look [here](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)
     // for mount ISO or other image
     CONFIG_BLK_DEV_LOOP=y
     CONFIG_BLK_DEV_LOOP_MIN_COUNT=8
+
+    // WIFI
+    // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
+    WIRELESS=y
+    CONFIG_NET=y
+    #CONFIG_CFG80211_DEFAULT_PS=n 
+    CONFIG_WIRELESS=y
+    CONFIG_CFG80211=y
+    CONFIG_MAC80211=y
+    CONFIG_MAC80211_RC_MINSTREL=y
+    CONFIG_MAC80211_RC_MINSTREL_HT=y
+    CONFIG_MAC80211_LEDS=y
+    CONFIG_CFG80211_WEXT=y
+    CONFIG_WLAN=y
+    <Select the driver for your Wifi network device as Module>
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_AES_NI_INTEL=y
+
+    // NFTABLES
+    // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
+    CONFIG_NFT_EXTHDR=m
+    CONFIG_NFT_META=m
+    CONFIG_NFT_CT=m
+    CONFIG_NFT_RBTREE=m
+    CONFIG_NFT_HASH=m
+    CONFIG_NFT_COUNTER=m
+    CONFIG_NFT_LOG=m
+    CONFIG_NFT_LIMIT=m
+    CONFIG_NFT_MASQ=m
+    CONFIG_NFT_REDIR=m
+    CONFIG_NFT_NAT=m
+    CONFIG_NFT_QUEUE=m
+    CONFIG_NFT_REJECT=m
+    CONFIG_NFT_REJECT_INET=m
+    CONFIG_NFT_COMPAT=m
+    CONFIG_NFT_CHAIN_ROUTE_IPV4=m
+    CONFIG_NFT_REJECT_IPV4=m
+    CONFIG_NFT_CHAIN_NAT_IPV4=m
+    CONFIG_NFT_MASQ_IPV4=m
+    # CONFIG_NFT_REDIR_IPV4 is not set
+    CONFIG_NFT_CHAIN_ROUTE_IPV6=m
+    CONFIG_NFT_REJECT_IPV6=m
+    CONFIG_NFT_CHAIN_NAT_IPV6=m
+    CONFIG_NFT_MASQ_IPV6=m
+    # CONFIG_NFT_REDIR_IPV6 is not set
+    CONFIG_NFT_BRIDGE_META=m
+    CONFIG_NFT_BRIDGE_REJECT=m
 
     // Grsecurity
     CONFIG_PAX_KERNEXEC_PLUGIN=y
