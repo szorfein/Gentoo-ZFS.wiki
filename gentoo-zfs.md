@@ -19,9 +19,8 @@
 
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
-#2 - Partition HDD, choose old BIOS, UEFI or UEFI Pur, SSD is optional.
-All format
-2.1 - Old BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
+#2 - Partition HDD, BIOS or UEFI, SSD is optional.
+2.1 - BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
 
     # gdisk /dev/disk/by-id/
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -225,15 +224,17 @@ If no error, u can continious.
 
 7.1 - Usb or microsd BIOS:
 
-    # mkdir /mnt/usb
-    # mount /dev/sdX /mnt/usb
+    # umount /tmp/usb (if used for encryption)
+    # mkdir /mnt/mnt/usb
+    # mount /dev/sdX /mnt/mnt/usb
 
 7.1 - Usb or microsd UEFI:
     
-    # mkdir /mnt/usb
-    # mount /dev/sdX /mnt/usb
+    # umount /tmp/usb (if used for encryption)
+    # mkdir -p /mnt/boot/efi
+    # mount /dev/sdX /mnt/boot/efi
 
-7.2 - Activate normal swap (unencrypted):
+7.2 - Activate normal swap ( unencrypted ):
 
     # mkswap /dev/zvol/<pool name>/swap
     # swapon /dev/zvol/<pool name>/swap
@@ -285,8 +286,9 @@ Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS).
 
     # emerge-webrsync
 
-8.7 - For crypted system:  
-Enable USE="cryptsetup" in /etc/portage/make.conf if you have encrypted ZFS, it will add /etc/crypttab to your system, needed for encrypted swap.
+8.7 - For crypt system:  
+
+Enable USE="cryptsetup" in /etc/portage/make.conf, it will add /etc/crypttab witch required for encrypted swap.
 
     # vim /etc/portage/make.conf
     USE="-* <other flag> cryptsetup"
@@ -346,43 +348,38 @@ Console font are located in /usr/share/consolefonts:
     # setfont lat9u-16 -m 8859-15 (fr)
     # showconsolefont
 
-9.5 - Add new overlay (optional):
-
-Add 2 repository (Optional)
+9.5 - Add 2 new overlay repository (optional):
 
     # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
     # emaint sync -r Ninja-Tools
     # emaint sync -r pentoo
     # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer /etc/portage/package.accept_keywords/
-Repository
 
-    # emerge --deselect sys-fs/udev
+9.6 - Systemd:
+
     # vim /etc/systemd/journald.conf
     SystemMaxUse=50M
 
-Non-Root X, add you driver for video card.
+9.7 - Non-Root X, add video card into /etc/portage/package.accept_keyword/system.
 
     # vim /etc/portage/package.accept_keywords/system
-    # Select from the following based on your video hardware, both may be needed for multi-GPU systems.
     x11-drivers/xf86-video-nouveau
     x11-drivers/xf86-video-intel
 
     # emerge -uDNav xorg-server
-    # vim /etc/udev/rules.d/99-dev-input-group.rules
-    SUBSYSTEM=="input", ACTION=="add", GROUP="input"
 
-Hostname:
+9.7 - Hostname:
 
     # echo "hostname" > /etc/hostname
     # echo 'hostname="hostname"' > /etc/conf.d/hostname
 
 if no domain name:
 
-    # vim /etc/issus
+    # vim /etc/issue
     This is \n (\s \m \r) \t
 
-Network:
+9.8 - Network:
 
     # emerge -av netctl
 
@@ -417,7 +414,7 @@ Example with wifi:
 
     # netctl enable wifi
 
-Sudo:
+9.9 - Sudo:
 
     # emerge -av sudo
     # vim /etc/sudoers
@@ -426,27 +423,28 @@ Sudo:
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-FSTAB
-    
-For BIOS:
+#10 - Fstab:
+10.1 - For BIOS:
 
     # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="<place UUID of /boot>" /boot ext2 default 0 2
 
-FOR UEFI:
+10.1 - For UEFI:
 
     # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="F32C-95A8" /boot/efi vfat noauto 0 1
 
-For MicroSD:
+10.1 - For Usb - MicroSD BIOS:
 
-   UUID="" /boot/efi ext4 default,noatime,nodiratime,noauto 0 0
+   UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
 
-In Both case, fstab have only one line if u follow this guide
+10.1 - For Usb - MicroSD UEFI:
 
-If you have a lot of memory (like more than 4G), use one part for compilation:
+    UUID="" /boot/efi vfat noauto 0 0
+
+10.2 - Add memory for compilation for more than 4G. (optional):
 
     # vim /etc/fstab
     tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
@@ -457,13 +455,13 @@ If you have a lot of memory (like more than 4G), use one part for compilation:
     # chown portage:portage /var/tmp/notmpfs 
     # chmod 775 /var/tmp/notmpfs 
 
-Some apps need to be compiled into HDD, because xattr or size problem:  
+Some apps need to be compiled into HDD, cause xattr or size problem:  
 
     # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
     # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
-Encrypted system swap: (optional)
+10.3 - Encrypted system swap: (optional)
     
     # echo swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
     swap,cipher=aes-xts-plain64:sha256,size=256 >> /etc/crypttab
@@ -474,7 +472,12 @@ Encrypted system swap: (optional)
 
     # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
 
-#9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
+10.4 - Limit /tmp size into fstab:
+    
+    tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
+
+
+#11 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 I do not speak here about option for compile spécific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
 
     # echo "sys-kernel/hardened-sources symlink" > \
@@ -762,31 +765,25 @@ Finally, recompile kernel and install it:
 
     # make && make modules_install && make install
 
-#10 - Install dracut and grub and create initrd:
-10.1 - Emerge: 
+#12 - Install dracut and grub and create initrd:
+12.1 - Emerge: 
 
     # emerge -av grub dracut
     # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
 
-10.2 - For BIOS and LEGACY:
+12.2 - For BIOS and LEGACY:
 
     # grub-install --target=i386-pc /dev/sda
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-10.2 - Usb, microsd BIOS:
+12.2 - Usb, microsd BIOS:
 
     # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
     # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
 
-10.2 - Usb, microsd UEFI:
+12.2 - Usb, microsd UEFI (normally alrealy mount into /boot/efi), continous bellow:
 
-    # umount /mnt/usb
-    # mkdir /boot/efi
-    # mount /dev/sdX /boot/efi
-
-and follow same operation bellow.
-
-10.2 - For UEFI:
+12.2 - For UEFI:
 
     # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
     --bootloader-id=gentoo
@@ -800,13 +797,12 @@ If grub fail with UEFI, create entry manually with efibootmgr:
     # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
 
-10.2 - All command must ended by else boot will fail:
+12.2 - All command must ended by else boot will fail:
 
     Installation finished. No error reported.
 
-#11 - Create group, user:
-
-11.1 - Define group and create new user:
+#13 - Create group, user:
+13.1 - Define group and create new user:
 
     # groupadd -g 666 procr
     # groupadd input
@@ -814,18 +810,26 @@ If grub fail with UEFI, create entry manually with efibootmgr:
     # gpasswd -a root procr
     # gpasswd -a portage wheel
 
-11.2 - Define user password:
+13.2 - Define user password:
 
     # passwd root
     # passwd user
 
-#12 - Exit chroot, umount filesystems, export pool and reboot:
+#14 - Exit chroot, umount filesystems, export pool and reboot:
 
     # exit
     # cd 
+    # swapoff -v /dev/mapper/zvol/swap
+    # umount -lv /mnt/gentoo/dev{/shm,/pts,}
+    # umount -lv /mnt/gentoo{/proc,/sys,}
+    # zfs umount -a
     # umount -l /mnt/
     # zpool export <pool name>
+    # cryptsetup luksClose zfs_enc
     # systemctl poweroff
+
+If zfs failt to export, reboot will fail.
+You must reboot on usb key and follow step 6, export <poolname> and reboot.
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
