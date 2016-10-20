@@ -1,0 +1,837 @@
+#0 - Change default keyboard for non-english. 
+
+    # loadkeys fr-latin9
+
+#1 - Clear old data.
+1.1 - For old ZFS:
+
+    # zpool destroy <name pool>
+ 
+1.2 - Quickly clear HDD: 
+
+    # wipefs -a <target device>
+
+1.2 - Full purge, it may be long time:
+
+    # cat /dev/zero > <target device> 
+
+1.2 - Full purge with random data:
+
+    # dd if=/dev/urandom of=/dev/sdX status=progress
+
+#2 - Partition HDD, choose old BIOS, UEFI or UEFI Pur, SSD is optional.
+All format
+2.1 - Old BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
+
+    # gdisk /dev/disk/by-id/
+    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+    n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
+    n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+    w
+
+2.1 - UEFI and GPT: (partition 1 is only require on legacy UEFI)
+
+    # gidsk /dev/disk/by-id/
+    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+    n # partition 2 [enter], from beginning [enter], [+126M], code [EF00]
+    n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+    w
+
+2.1 - Separated usb or microsd as boot partition, (usefull for format zfs on whole disk or encryption) 
+
+    # parted -a optimal /dev/sdZ
+    (parted) mklabel gpt
+    (parted) mkpart primary fat32 0% 100%
+    (parted) set 1 BOOT on
+    quit
+
+2.2 - If SSD: add: 1 as ZFS log device: 2-3G is fine and rest for cache, l2arc.
+
+    # gdisk /dev/disk/by-id/
+    n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
+    n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
+    w
+
+#3 - Format HDD and create Dataset:
+3.1 - BIOS: format boot partition with non journaling filesystem ext2.
+
+    # mkfs.ext2 -m 1 /dev/sda2
+
+3.1 - UEFI: format UEFI with FAT32.
+
+    # mkfs.vfat -F32 /dev/sda1
+
+3.1 - MicroSD or USB on BIOS with ext4 non-journaling:
+
+    # mkfs.ext4 -O ^has_journal -b 4096 -L GentooBoot /dev/hdXX
+
+3.1 - MicroSD or USB on UEFI (boot partition):
+
+    # mkfs.vfat -F32 /dev/sda1
+
+3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
+
+3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.
+
+    # mkdir /tmp/usb
+    # mount /dev/sda1 /tmp/usb
+    # dd if=/dev/urandom count=64 | gpg --symmetric --cipher-algo aes --armor > /tmp/usb/key.gpg
+
+3.2b - Encrypt Zfs disk or partition with gpg key.
+
+    # gpg --decrypt /tmp/usb/key.gpg | cryptsetup --key-file=- luksFormat -l 512 -c aes-xts-plain64 -h sha512 /dev/sdX
+
+    # gpg --decrypt /tmp/usb/key.gpg | cryptsetup --key-file=- luksOpen /dev/sda3 zfs_enc
+
+LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc.
+
+3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
+
+***Script not work with RAID system***, you must do it manually...
+The faster way, it activate swap with '-s':
+
+    # format-zfs -s -d /dev/disk/by-id/wwn-0x5000c5005c2dff2e-part3
+
+A more complete example can be:
+
+    # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/disk/by-id/wwn-0x5000c5005c2dff2e-part3
+
+It enable swap 's', size it to '2G' with '-S 2G',  
+'-a' enable Advanced format disk with
+'-P' create Postgresql directory,  
+'-H' will create Home directory (/home/bob), 
+'-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)
+
+Check format-zfs -h for more example.
+
+3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size 512k (2^9=512).
+    
+    # zpool create \
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 
+    -O normalization=formD \
+    -O mountpoint=/ -O canmount=off \
+    -O xattr=sa -O acltype=posixacl \
+    -O devices=off -O setuid=off \
+    -R /mnt <pool name> /dev/disk/by-id/ata-disk-part2
+
+3.3 - ZRAID: (example with 4 disk here)
+
+    # zpool create \
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 \
+    -O normalization=formD \
+    -O mountpoint=/ -O canmount=off \
+    -O xattr=sa -O acltype=posixacl \
+    -O devices=off -O setuid=off \
+    -R /mnt <pool name> \
+    raidz \
+    /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KDGY \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
+
+3.4 - SSD (optional):
+
+    # zpool add <pool name> \
+    log /dev/disk/by-id/<ssd>-part1 \
+    cache /dev/disk/by-id/<ssd>-part2
+
+3.4 - SSD RAIDZ (optional):
+
+    # zpool add <pool name> \
+    log mirror <device-id-1> <device-id-2> \
+    cache mirror <device-id-1> <device-id-2>
+  
+#4 - Manual Dataset (Switch to step 5 if u have alrealy launch format-zfs)
+
+4.1 - launch my script for create dataset if zpool is created manually.
+
+    # format-zfs -H username -s -M -O -z nameOfZpoolCreated
+    
+4.1 - If you found my script disgusting or you want customize you system:
+
+    # zfs create -o mountpoint=none -o canmount=off <pool name>/ROOT
+    # zfs create -o mountpoint=/ <pool name>/ROOT/gentoo
+    # zfs create -o canmount=off -o exec=on <pool name>/usr
+    # zfs create <pool name>/usr/src 
+    # zfs create -o canmount=off <pool name>/var
+    # zfs create <pool name>/var/log
+    # zfs create -o com.sun:auto-snapshot=false <pool name>/var/cache
+    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o exec=on <pool name>/var/tmp
+    # zfs create <pool name>/home
+    # zfs create -o mountpoint=/root <pool name>/home/root
+    # zfs create -o exec=on <pool name>/home/<you're user>
+    # zfs create <pool name>/opt
+    # zfs create <pool name>/opt/musics
+
+DATABASE: 
+Ref: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
+For mongodb, actualy, i don't know what is the best...
+
+    # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql <pool name>/var/postgres  
+    # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql <pool name>/var/mysql
+
+SWAP: 
+
+    # zfs create -V 4G -b $(getconf PAGESIZE) \
+    -o logbias=throughput -o sync=always \
+    -o primarycache=metadata \
+    -o com.sun:auto-snapshot=false <pool name>/swap
+
+#5 - Populate the new system with stage3 gentoo. 
+
+5.1 - Change directory:
+
+    # cd /mnt
+
+5.2 - Download stage 3 from 'pullstage3' and choose stage3-amd64-hardened+nomultilib-*.tar.bz2:
+
+    # pullstage3
+
+After download, quit program with q.
+
+5.2 - Or manual way:
+
+    # wget -cv https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-20160707.tar.bz2
+
+5.3 - Extract
+
+    # tar xvjpf stage3-*.tar.bz2 --xattrs
+
+5.4 - Remove stage3:
+
+    # rm stage3-amd64-hardened*.tar.bz2
+
+#6 - Export, import pool.
+
+Change directory before:
+
+    # cd
+    # zpool export <pool name>
+    # zpool import -d /dev/disk/by-id -R /mnt <pool name>
+
+If no error, u can continious.
+
+#7 - Mount boot partition now: 
+7.1 - BIOS and LEGACY:
+
+    # mount /dev/sda2 /mnt/boot
+
+7.1 - UEFI:
+
+    # mkdir -p /mnt/boot/efi
+    # mount -t vfat /dev/sda2 /mnt/boot/efi
+
+7.1 - Usb or microsd BIOS:
+
+    # mkdir /mnt/usb
+    # mount /dev/sdX /mnt/usb
+
+7.1 - Usb or microsd UEFI:
+    
+    # mkdir /mnt/usb
+    # mount /dev/sdX /mnt/usb
+
+7.2 - Activate normal swap (unencrypted):
+
+    # mkswap /dev/zvol/<pool name>/swap
+    # swapon /dev/zvol/<pool name>/swap
+
+7.2 - Encrypted swap will be activate after in chroot or after booting.
+
+#8 - Clone my repository, configure system and Chroot into:
+8.1 - Clone my config file for minimal system gentoo:
+
+    # cd /mnt/root
+    # git clone git://github.com/szorfein/Gentoo-ZFS.git
+
+8.2 - Copy files:
+
+    # cp -L /etc/resolv.conf /mnt/etc/
+    # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/etc/* /mnt/etc
+
+8.3 - Control some variable from /mnt/etc/portage/make.conf:
+
+    # vim /mnt/etc/portage/make.conf
+    CFLAGS=""
+    MAKEOPTS="-j2" "-j1" if you have only 2G RAM.
+    USE="" 
+    LINGUAS=""
+    L10N=""
+    VIDEO_CARDS=""
+    GRUB_PLATFORMS="" "pc" for bios, "efi-64" for uefi
+    CPU_FLAGS_X86=""
+    INPUT_DEVICES="" 
+
+List of USE into /usr/portage/profile/use.desc.  
+List of LINGUAS into /usr/portage/profile/desc/linguas.desc.  
+List of L10N into /usr/portage/profile/desc/l10n.desc.  
+List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.  
+List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
+List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
+
+Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS). 
+
+8.4 - Chroot, launch my script :)
+
+    # gentoo-chroot /mnt
+
+8.5 - Update environment:
+
+    # source /etc/profile && env-update
+
+8.6 - Update gentoo:
+
+    # emerge-webrsync
+
+8.7 - For crypted system:  
+Enable USE="cryptsetup" in /etc/portage/make.conf if you have encrypted ZFS, it will add /etc/crypttab to your system, needed for encrypted swap.
+
+    # vim /etc/portage/make.conf
+    USE="-* <other flag> cryptsetup"
+
+8.8 - emerge the first world:
+
+    # emerge --ask --update --deep --newuse @world 
+
+#9 - Configure locale and system:
+9.1 - Install your favorite editor file:
+
+    # emerge --oneshot vim
+
+9.2 - Needed by systemd:
+
+    # ln -sf /proc/self/mounts /etc/mtab
+
+9.3 - Enable emerge-webrsync verification with gpg:
+
+    # emerge --ask app-crypt/gentoo-keys
+
+    # vim /etc/portage/make.conf (uncomment line)
+    FEATURES="webrsync-gpg"
+    PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
+
+    # emerge --ask app-crypt/gnupg
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --edit-key 0xDB6B8C1F96D8BF6D trust
+    gpg > 4
+    gpg > quit
+
+9.4 - Locale:
+
+List of timezone into /usr/share/zoneinfo/
+
+    # echo "Europe/Paris" > /etc/timezone
+    # emerge --config sys-libs/timezone-data 
+
+    # vim /etc/locale.gen : (uncomment en_US.UTF-8 UTF-8 for American-English)
+    fr_FR.UTF-8 UTF-8
+
+    # locale-gen
+
+    # localectl list-locales (find locale)
+    # localectl set-locale LANG=fr_FR.UTF-8
+    # env-update && source /etc/profile
+    # locale
+    
+    # localectl list-keymaps (find you keymaps)
+    # localectl set-keymap --no-convert fr-latin9
+    # localectl list-x11-keymap-layouts (find X keymaps)
+    # localectl set-x11-keymap fr
+    
+Console font are located in /usr/share/consolefonts:
+
+    # setfont lat2-16 -m 8859-2 (en)
+    # setfont lat9u-16 -m 8859-15 (fr)
+    # showconsolefont
+
+9.5 - Add new overlay (optional):
+
+Add 2 repository (Optional)
+
+    # mkdir /usr/local/ninjatools
+    # mkdir /usr/local/pentoo 
+    # emaint sync -r Ninja-Tools
+    # emaint sync -r pentoo
+    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer /etc/portage/package.accept_keywords/
+Repository
+
+    # emerge --deselect sys-fs/udev
+    # vim /etc/systemd/journald.conf
+    SystemMaxUse=50M
+
+Non-Root X, add you driver for video card.
+
+    # vim /etc/portage/package.accept_keywords/system
+    # Select from the following based on your video hardware, both may be needed for multi-GPU systems.
+    x11-drivers/xf86-video-nouveau
+    x11-drivers/xf86-video-intel
+
+    # emerge -uDNav xorg-server
+    # vim /etc/udev/rules.d/99-dev-input-group.rules
+    SUBSYSTEM=="input", ACTION=="add", GROUP="input"
+
+Hostname:
+
+    # echo "hostname" > /etc/hostname
+    # echo 'hostname="hostname"' > /etc/conf.d/hostname
+
+if no domain name:
+
+    # vim /etc/issus
+    This is \n (\s \m \r) \t
+
+Network:
+
+    # emerge -av netctl
+
+Example with ethernet:
+
+    # vim /etc/netctl/eth
+    Description="Ethernet Home"
+    Interface=enp1s0f2
+    Connection=ethernet
+    IP=static
+    Address=('192.168.1.33/24')
+    Gateway=('192.168.1.1')
+    DNS=('8.8.8.8')
+
+    # netctl enable eth
+
+Example with wifi:
+
+    # vim /etc/netctl/wifi
+    Description="Wifi Home"
+    Interface=wlp2s0
+    Connection=wireless
+    Security=wpa-configsection
+    WPAConfigSection=(
+        'ssid="openwrt"'
+        'psk=<code wifi here>'
+    )
+    IP=static
+    Address=('192.168.1.33/24')
+    Gateway=('192.168.1.1')
+    DNS=('8.8.8.8')
+
+    # netctl enable wifi
+
+Sudo:
+
+    # emerge -av sudo
+    # vim /etc/sudoers
+    User_Alias ADMINS = user
+    Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy \  
+    SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
+    ADMINS ALL=(ALL) ALL
+
+FSTAB
+    
+For BIOS:
+
+    # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
+    # vim /etc/fstab
+    UUID="<place UUID of /boot>" /boot ext2 default 0 2
+
+FOR UEFI:
+
+    # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
+    # vim /etc/fstab
+    UUID="F32C-95A8" /boot/efi vfat noauto 0 1
+
+For MicroSD:
+
+   UUID="" /boot/efi ext4 default,noatime,nodiratime,noauto 0 0
+
+In Both case, fstab have only one line if u follow this guide
+
+If you have a lot of memory (like more than 4G), use one part for compilation:
+
+    # vim /etc/fstab
+    tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
+
+    # mount /var/tmp/portage
+    # echo "PORTAGE_TMPDIR="/var/tmp/notmpfs" > /etc/portage/env/notmpfs.conf
+    # mkdir /var/tmp/notmpfs
+    # chown portage:portage /var/tmp/notmpfs 
+    # chmod 775 /var/tmp/notmpfs 
+
+Some apps need to be compiled into HDD, because xattr or size problem:  
+
+    # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
+    # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
+    # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
+
+Encrypted system swap: (optional)
+    
+    # echo swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
+    swap,cipher=aes-xts-plain64:sha256,size=256 >> /etc/crypttab
+
+    # systemctl daemon-reload
+    # systemctl start systemd-cryptsetup@swap_enc.service
+    # systemctl enable systemd-cryptsetup@swap_enc.service
+
+    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
+
+#9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
+I do not speak here about option for compile spécific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
+
+    # echo "sys-kernel/hardened-sources symlink" > \
+    /etc/portage/package.use/hardened-sources
+    # emerge -av "=sys-kernel/hardened-sources-4.6
+
+    # cd /usr/src/linux
+    # vim .config
+
+    // SATA disk support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+    CONFIG_SCSI=y
+    CONFIG_BLK_DEV_SD=y
+    #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
+    CONFIG_ATA=y
+
+    // OLD IDE support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+    CONFIG_IDE=y
+    CONFIG_IDE_GD=y
+    CONFIG_IDE_GD_ATA=y
+    #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
+    #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
+    CONFIG_IDE_GENERIC=y
+
+    // CRYPT LUKS
+    // REF: https://wiki.gentoo.org/wiki/Dm-crypt
+    CONFIG_MODULES=y
+    CONFIG_MD=y
+    CONFIG_BLK_DEV_DM=y
+    CONFIG_DM_CRYPT=y
+    CONFIG_CRYPTO=y
+    CONFIG_CRYPTO=XTS=y
+    CONFIG_CRYPTO_SHA256=y
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_USER_API_SKCIPHER=y
+    CONFIG_BLK_DEV_INITRD=y
+
+    // ZFS
+    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
+    // REF: https://github.com/zfsonlinux/zfs/issues/1757
+    CONFIG_CRYPTO_DEFLATE=y
+    CONFIG_ZLIB_DEFLATE=y
+    CONFIG_KALLSYMS=y
+    CONFIG_CRYPTO_LZ4=y
+    CONFIG_CRYPTO_LZ4HC=y
+    CONFIG_RD_LZ4=y
+    CONFIG_LZ4_DECOMPRESS=y
+    CONFIG_LZ4_COMPRESS=y
+
+    // for mount vfat
+    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
+    CONFIG_NLS_ISO8859_1=y
+    CONFIG_FAT_DEFAULT_CODEPAGE=437
+    CONFIG_VFAT_FS=y
+    CONFIG_FAT_FS=y
+
+    // NTFS - you will need to install sys-fs/ntfs3g too
+    CONFIG_FUSE_FS=y
+
+    // FAT - install sys-fs/dosfstools
+    CONFIG_VFAT_FS=y
+    CONFIG_FAT_DEFAULT_CODEPAGE=437
+    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
+
+    // TMPFS
+    CONFIG_TMPFS=y
+
+    // SYSTEMD
+    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
+    CONFIG_DEVTMPFS=y
+    CONFIG_CGROUPS=y 
+    CONFIG_INOTIFY_USER=y
+    CONFIG_SIGNALFD=y
+    CONFIG_TIMERFD=y
+    CONFIG_EPOLL=y
+    CONFIG_NET=y
+    CONFIG_SYSFS=y
+    CONFIG_PROC_FS=y
+    CONFIG_FHANDLE=y
+    # CONFIG_SYSFS_DEPRECATED=n
+    CONFIG_UEVENT_HELPER_PATH=""
+    # CONFIG_FW_LOADER_USER_HELPER=n
+    CONFIG_DMIID=y
+    CONFIG_BLK_DEV_BSG=y
+    CONFIG_NET_NS=y
+    CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
+    CONFIG_IPV6=y
+    CONFIG_AUTOFS4_FS=y
+    CONFIG_FS_POSIX_ACL=y
+    CONFIG_TMPFS_POSIX_ACL=y
+    CONFIG_TMPFS_XATTR=y
+    CONFIG_EXT4_FS_POSIX_ACL=y
+    CONFIG_SECCOMP=y
+    CONFIG_CGROUP_SCHED=y
+    CONFIG_FAIR_GROUP_SCHED=y
+    CONFIG_CFS_BANDWIDTH=y
+    CONFIG_SCHEDSTATS=y
+    CONFIG_SCHED_DEBUG=y
+    # CONFIG_RT_GROUP_SCHED=n
+    # CONFIG_AUDIT=n
+
+    // UEFI - DON'T NEED FOR BIOS SYSTEM
+    // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
+    CONFIG_RELOCATABLE=y
+    CONFIG_EFI=y
+    CONFIG_EFI_STUB=y
+    CONFIG_FB_EFI=y
+    CONFIG_FRAMEBUFFER_CONSOLE=y
+    #CONFIG_EFI_VARS=n
+
+    CONFIG_EFI_ESRT=y
+    CONFIG_EFI_RUNTIME_MAP=y
+    CONFIG_EFI_RUNTIME_WRAPPERS=y
+    CONFIG_EFIVAR_FS=y
+
+    // GPT
+    CONFIG_EFI_PARTITION=y
+    CONFIG_CRYPTO_CRC32C=y
+    CONFIG_CRC32=y
+
+    // for mount ISO or other image
+    CONFIG_BLK_DEV_LOOP=y
+    CONFIG_BLK_DEV_LOOP_MIN_COUNT=8
+
+    // WIFI
+    // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
+    WIRELESS=y
+    CONFIG_NET=y
+    #CONFIG_CFG80211_DEFAULT_PS=n 
+    CONFIG_WIRELESS=y
+    CONFIG_CFG80211=y
+    CONFIG_MAC80211=y
+    CONFIG_MAC80211_RC_MINSTREL=y
+    CONFIG_MAC80211_RC_MINSTREL_HT=y
+    CONFIG_MAC80211_LEDS=y
+    CONFIG_CFG80211_WEXT=y
+    CONFIG_WLAN=y
+    <Select the driver for your Wifi network device as Module>
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_AES_NI_INTEL=y
+
+    // NFTABLES
+    // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
+    CONFIG_NFT_EXTHDR=m
+    CONFIG_NFT_META=m
+    CONFIG_NFT_CT=m
+    CONFIG_NFT_RBTREE=m
+    CONFIG_NFT_HASH=m
+    CONFIG_NFT_COUNTER=m
+    CONFIG_NFT_LOG=m
+    CONFIG_NFT_LIMIT=m
+    CONFIG_NFT_MASQ=m
+    CONFIG_NFT_REDIR=m
+    CONFIG_NFT_NAT=m
+    CONFIG_NFT_QUEUE=m
+    CONFIG_NFT_REJECT=m
+    CONFIG_NFT_REJECT_INET=m
+    CONFIG_NFT_COMPAT=m
+    CONFIG_NFT_CHAIN_ROUTE_IPV4=m
+    CONFIG_NFT_REJECT_IPV4=m
+    CONFIG_NFT_CHAIN_NAT_IPV4=m
+    CONFIG_NFT_MASQ_IPV4=m
+    # CONFIG_NFT_REDIR_IPV4 is not set
+    CONFIG_NFT_CHAIN_ROUTE_IPV6=m
+    CONFIG_NFT_REJECT_IPV6=m
+    CONFIG_NFT_CHAIN_NAT_IPV6=m
+    CONFIG_NFT_MASQ_IPV6=m
+    # CONFIG_NFT_REDIR_IPV6 is not set
+    CONFIG_NFT_BRIDGE_META=m
+    CONFIG_NFT_BRIDGE_REJECT=m
+
+    // Grsecurity
+    CONFIG_PAX_KERNEXEC_PLUGIN=y
+    CONFIG_PAX_PER_CPU_PGD=y
+    CONFIG_TASK_SIZE_MAX_SHIFT=42
+    CONFIG_PAX_USERCOPY_SLABS=y
+    CONFIG_GRKERNSEC=y
+    CONFIG_GRKERNSEC_CONFIG_CUSTOM=y
+    CONFIG_GRKERNSEC_PROC_GID=666
+    CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
+    CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
+
+    // Pax
+    CONFIG_PAX=y
+    CONFIG_PAX_XATTR_PAX_FLAGS=y
+    CONFIG_PAX_HAVE_ACL_FLAGS=y
+    CONFIG_PAX_NOEXEC=y
+    CONFIG_PAX_PAGEEXEC=y
+    CONFIG_PAX_EMUTRAMP=y
+    CONFIG_PAX_MPROTECT=y
+    CONFIG_PAX_MPROTECT_COMPAT=y
+    CONFIG_PAX_KERNEXEC=y
+    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD_BTS=y
+    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD="bts"
+    CONFIG_PAX_ASLR=y
+    CONFIG_PAX_RANDKSTACK=y
+    CONFIG_PAX_RANDUSTACK=y
+    CONFIG_PAX_RANDMMAP=y
+    CONFIG_PAX_REFCOUNT=y
+    CONFIG_PAX_CONSTIFY_PLUGIN=y
+    CONFIG_PAX_USERCOPY=y
+
+    CONFIG_GRKERNSEC_PERF_HARDEN=y
+    CONFIG_GRKERNSEC_PROC_MEMMAP=y
+    CONFIG_GRKERNSEC_HIDESYM=y
+
+    CONFIG_GRKERNSEC_PROC=y
+    CONFIG_GRKERNSEC_PROC_USERGROUP=y
+    CONFIG_GRKERNSEC_LINK=y
+    CONFIG_GRKERNSEC_SYMLINKOWN=y
+    CONFIG_GRKERNSEC_DEVICE_SIDECHANNEL=y
+    CONFIG_GRKERNSEC_CHROOT=y
+    CONFIG_GRKERNSEC_CHROOT_MOUNT=y
+    CONFIG_GRKERNSEC_CHROOT_DOUBLE=y
+    CONFIG_GRKERNSEC_CHROOT_PIVOT=y
+    CONFIG_GRKERNSEC_CHROOT_CHDIR=y
+    CONFIG_GRKERNSEC_CHROOT_CHMOD=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_FCHDIR=y
+    CONFIG_GRKERNSEC_CHROOT_MKNOD=y
+    CONFIG_GRKERNSEC_CHROOT_SHMAT=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_UNIX=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_FINDTASK=y
+    CONFIG_GRKERNSEC_CHROOT_NICE=y
+    CONFIG_GRKERNSEC_CHROOT_SYSCTL=y
+    CONFIG_GRKERNSEC_CHROOT_RENAME=y
+    CONFIG_GRKERNSEC_CHROOT_CAPS=y
+    CONFIG_GRKERNSEC_CHROOT_INITRD=y
+
+    CONFIG_GRKERNSEC_RESLOG=y
+    CONFIG_GRKERNSEC_CHROOT_EXECLOG=y
+    CONFIG_GRKERNSEC_AUDIT_CHDIR=y
+    CONFIG_GRKERNSEC_AUDIT_MOUNT=y
+    CONFIG_GRKERNSEC_SIGNAL=y
+    CONFIG_GRKERNSEC_FORKFAIL=y
+    CONFIG_GRKERNSEC_TIME=y
+    CONFIG_GRKERNSEC_PROC_IPADDR=y
+    CONFIG_GRKERNSEC_RWXMAP_LOG=y
+
+    CONFIG_GRKERNSEC_DMESG=y
+    CONFIG_GRKERNSEC_TPE=y
+    CONFIG_GRKERNSEC_TPE_INVERT=y
+    CONFIG_GRKERNSEC_TPE_GID=10
+
+    CONFIG_GRKERNSEC_FLOODTIME=10
+    CONFIG_GRKERNSEC_FLOODBURST=6
+    CONFIG_KEYS=y
+
+    CONFIG_SECURITY=y
+    CONFIG_SECURITYFS=y
+    CONFIG_SECURITY_NETWORK=y
+    CONFIG_INTEGRITY=y
+    CONFIG_DEFAULT_SECURITY_DAC=y
+    CONFIG_DEFAULT_SECURITY=""
+    CONFIG_CRYPTO=y
+
+You need activate you driver too before launch 'make', and we must launch it before activate ZFS.
+
+    # make
+    
+Enable ZFS here:
+
+    # env EXTRA_ECONF='--enable-linux-builtin' \
+    ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.7.ebuild clean configure
+    # (cd /var/tmp/portage/sys-kernel/spl-0.6.5.7/work/spl-0.6.5.7 && \
+    ./copy-builtin /usr/src/linux)
+    # env EXTRA_ECONF='--with-spl=/usr/src/linux \
+    --enable-linux-builtin --with-spl-obj=/usr/src/linux' \
+    ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.6.5.7.ebuild clean configure
+    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.7/work/zfs-kmod-0.6.5.7/ && \
+    ./copy-builtin /usr/src/linux)
+
+After this, you just need to edit the kernel config to enable  
+CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
+
+    # vim .config
+    CONFIG_SPL=y
+    CONFIG_ZFS=y
+
+    # emerge --oneshot --verbose sys-fs/zfs
+
+Finally, recompile kernel and install it:
+
+    # make && make modules_install && make install
+
+#10 - Install dracut and grub and create initrd:
+10.1 - Emerge: 
+
+    # emerge -av grub dracut
+    # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
+
+10.2 - For BIOS and LEGACY:
+
+    # grub-install --target=i386-pc /dev/sda
+    # grub-mkconfig -o /boot/grub/grub.cfg
+
+10.2 - Usb, microsd BIOS:
+
+    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
+    # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
+
+10.2 - Usb, microsd UEFI:
+
+    # umount /mnt/usb
+    # mkdir /boot/efi
+    # mount /dev/sdX /boot/efi
+
+and follow same operation bellow.
+
+10.2 - For UEFI:
+
+    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --bootloader-id=gentoo
+    # grub2-mkconfig -o /boot/grub/grub.cfg
+
+If grub fail with UEFI, create entry manually with efibootmgr:
+
+    # mkdir -p /boot/efi/EFI/GENTOO
+    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
+
+    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
+    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
+
+10.2 - All command must ended by else boot will fail:
+
+    Installation finished. No error reported.
+
+#11 - Create group, user:
+
+11.1 - Define group and create new user:
+
+    # groupadd -g 666 procr
+    # groupadd input
+    # useradd -m -G users,wheel,audio,video -s /bin/zsh user
+    # gpasswd -a root procr
+    # gpasswd -a portage wheel
+
+11.2 - Define user password:
+
+    # passwd root
+    # passwd user
+
+#12 - Exit chroot, umount filesystems, export pool and reboot:
+
+    # exit
+    # cd 
+    # umount -l /mnt/
+    # zpool export <pool name>
+    # systemctl poweroff
+
+**REFERENCES use for this wiki:**  
+https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
+https://github.com/zfsonlinux/zfs/wiki/faq
+https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
+https://archlinux.org/
+https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
+https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/
+https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key
