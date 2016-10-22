@@ -22,7 +22,7 @@
 #2 - Partition HDD, BIOS or UEFI, SSD is optional.
 2.1 - BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
 
-    # gdisk /dev/disk/by-id/
+    # gdisk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
@@ -30,7 +30,7 @@
 
 2.1 - UEFI and GPT: (partition 1 is only require on legacy UEFI)
 
-    # gidsk /dev/disk/by-id/
+    # gidsk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+126M], code [EF00]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
@@ -38,7 +38,7 @@
 
 2.1 - Separated usb or microsd as boot partition, (usefull for format zfs on whole disk or encryption) 
 
-    # parted -a optimal /dev/sdZ
+    # parted -a optimal /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
     (parted) mklabel gpt
     (parted) mkpart primary fat32 0% 100%
     (parted) set 1 BOOT on
@@ -46,7 +46,7 @@
 
 2.2 - If SSD: add: 1 as ZFS log device: 2-3G is fine and rest for cache, l2arc.
 
-    # gdisk /dev/disk/by-id/
+    # gdisk /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
     w
@@ -54,33 +54,38 @@
 #3 - Format HDD and create Dataset:
 3.1 - BIOS: format boot partition with non journaling filesystem ext2.
 
-    # mkfs.ext2 -m 1 /dev/sda2
+    # mkfs.ext2 -m 1 /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
 3.1 - UEFI: format UEFI with FAT32.
 
-    # mkfs.vfat -F32 /dev/sda1
+    # mkfs.vfat -F32 /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
 3.1 - MicroSD or USB on BIOS with ext4 non-journaling:
 
-    # mkfs.ext4 -O ^has_journal -b 4096 -L GentooBoot /dev/hdXX
+    # mkfs.ext4 -O "^has_journal" -b 4096 -L GentooBoot /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
 
 3.1 - MicroSD or USB on UEFI (boot partition):
 
-    # mkfs.vfat -F32 /dev/sda1
+    # mkfs.vfat -F32 /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part1
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
 3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.
 
     # mkdir /tmp/usb
-    # mount /dev/sda1 /tmp/usb
-    # dd if=/dev/urandom count=64 | gpg --symmetric --cipher-algo aes --armor > /tmp/usb/key.gpg
+    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part1 /tmp/usb
+    # dd if=/dev/urandom bs=83388607 count=1 | \
+    gpg --symmetric --cipher-algo AES256 --armor > /tmp/usb/key.gpg
 
 3.2b - Encrypt Zfs disk or partition with gpg key.
 
-    # gpg --decrypt /tmp/usb/key.gpg | cryptsetup --key-file=- luksFormat -l 512 -c aes-xts-plain64 -h sha512 /dev/sdX
+    # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    -c aes-xts-plain64 -h sha512 -l 512 \
+    luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
-    # gpg --decrypt /tmp/usb/key.gpg | cryptsetup --key-file=- luksOpen /dev/sda3 zfs_enc
+    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    -c aes-xts-plain64 -l 512 \
+    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
 LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc.
 
@@ -89,17 +94,17 @@ LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc.
 ***Script not work with RAID system***, you must do it manually...
 The faster way, it activate swap with '-s':
 
-    # format-zfs -s -d /dev/disk/by-id/wwn-0x5000c5005c2dff2e-part3
+    # format-zfs -s -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
 
 A more complete example can be:
 
-    # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/disk/by-id/wwn-0x5000c5005c2dff2e-part3
+    # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
 It enable swap 's', size it to '2G' with '-S 2G',  
-'-a' enable Advanced format disk with
-'-P' create Postgresql directory,  
-'-H' will create Home directory (/home/bob), 
-'-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)
+'-a' enable Advanced format disk with  
+'-P' create Postgresql directory,   
+'-H' will create Home directory (/home/bob),  
+'-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)  
 
 Check format-zfs -h for more example.
 
@@ -112,7 +117,7 @@ Check format-zfs -h for more example.
     -O mountpoint=/ -O canmount=off \
     -O xattr=sa -O acltype=posixacl \
     -O devices=off -O setuid=off \
-    -R /mnt <pool name> /dev/disk/by-id/ata-disk-part2
+    -R /mnt <pool name> /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
 
 3.3 - ZRAID: (example with 4 disk here)
 
@@ -133,8 +138,8 @@ Check format-zfs -h for more example.
 3.4 - SSD (optional):
 
     # zpool add <pool name> \
-    log /dev/disk/by-id/<ssd>-part1 \
-    cache /dev/disk/by-id/<ssd>-part2
+    log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1
+    cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
 
 3.4 - SSD RAIDZ (optional):
 
