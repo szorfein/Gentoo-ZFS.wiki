@@ -20,7 +20,12 @@
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
 #2 - Partition HDD, BIOS or UEFI, SSD is optional.
-2.1 - BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
+For all wiki, i will use 2 terms, choose only one method:  
+***whole disk*** = may be 1 disk and will contain 2-3 partitions.    
+Or ***hybrid*** = 1 disk for ZFS and external device like usb,microsd, etc... for boot.  
+If you want encrypted device, choose an hybrid install.  
+
+2.1 - Whole disk BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
 
     # gdisk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -28,7 +33,7 @@
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - UEFI and GPT: (partition 1 is only require on legacy UEFI)
+2.1 - Whole disk UEFI: (partition 1 (GPT) is only require on legacy UEFI)
 
     # gidsk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -36,15 +41,25 @@
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Separated usb or microsd as boot partition, (usefull for format zfs on whole disk or encryption) 
+2.1 - Hybrid BIOS:
 
-    # parted -a optimal /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
-    (parted) mklabel gpt
-    (parted) mkpart primary fat32 0% 100%
-    (parted) set 1 BOOT on
-    quit
+    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
+    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+    n # partition 2 [enter], from beginning [enter], [enter], code [enter]
+    w
+    
+    # dont partition ZFS disk.
 
-2.2 - If SSD: add: 1 as ZFS log device: 2-3G is fine and rest for cache, l2arc.
+2.1 - Hybrid UEFI: 
+
+    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
+    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+    n # partition 2 [enter], from beginning [enter], [enter], code [EF00]
+    w
+
+    # dont partition ZFS disk.
+
+2.2 - If SSD: add: 1 as ZFS log device: 3G is fine and rest for cache, l2arc.
 
     # gdisk /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
@@ -52,30 +67,22 @@
     w
 
 #3 - Format HDD and create Dataset:
-3.1 - BIOS: format boot partition with non journaling filesystem ext2.
+3.1 - Whole disk BIOS and hybrid BIOS: format boot partition 2 with non journaling filesystem ext4.
 
-    # mkfs.ext2 -m 1 /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBoot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
-3.1 - UEFI: format UEFI with FAT32.
+3.1 - Whole disk UEFI and hybrid UEFI: format with FAT32.
 
     # mkfs.vfat -F32 /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
-
-3.1 - MicroSD or USB on BIOS with ext4 non-journaling:
-
-    # mkfs.ext4 -O "^has_journal" -b 4096 -L GentooBoot /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
-
-3.1 - MicroSD or USB on UEFI (boot partition):
-
-    # mkfs.vfat -F32 /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part1
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
 3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.
 
     # mkdir /tmp/usb
-    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part1 /tmp/usb
+    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part2 /tmp/usb
     # dd if=/dev/urandom bs=83388607 count=1 | \
-    gpg --symmetric --cipher-algo AES256 --armor > /tmp/usb/key.gpg
+    gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
 3.2b - Encrypt Zfs disk or partition with gpg key.
 
@@ -148,67 +155,71 @@ Check format-zfs -h for more example.
     cache mirror <device-id-1> <device-id-2>
   
 #4 - Manual Dataset (Switch to step 5 if u have alrealy launch format-zfs)
-
 4.1 - launch my script for create dataset if zpool is created manually.
 
     # format-zfs -H username -s -M -O -z nameOfZpoolCreated
     
-4.1 - If you found my script disgusting or you want customize you system:
+4.1 - If you found my script disgusting or you want customize you system, go!
+
+4.2 - My script 'format-zfs' do it if you enable all options:
 
     # zfs create -o mountpoint=none -o canmount=off <pool name>/ROOT
     # zfs create -o mountpoint=/ <pool name>/ROOT/gentoo
+    # zfs create -o exec=on -o setuid=on -o exec=on <pool name>/bin
     # zfs create -o canmount=off -o exec=on <pool name>/usr
-    # zfs create <pool name>/usr/src 
-    # zfs create -o canmount=off <pool name>/var
-    # zfs create <pool name>/var/log
+    # zfs create -o setuid=off <pool name>/usr/src 
+    # zfs create -o canmount=off -o exec=off -o setuid=off <pool name>/var
     # zfs create -o com.sun:auto-snapshot=false <pool name>/var/cache
-    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o exec=on <pool name>/var/tmp
+    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=diabled -o exec=on <pool name>/var/tmp
     # zfs create <pool name>/home
-    # zfs create -o mountpoint=/root <pool name>/home/root
+    # zfs create -o exec=on -o mountpoint=/root <pool name>/home/root
     # zfs create -o exec=on <pool name>/home/<you're user>
     # zfs create <pool name>/opt
-    # zfs create <pool name>/opt/musics
-
-DATABASE: 
-Ref: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
-For mongodb, actualy, i don't know what is the best...
-
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql <pool name>/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql <pool name>/var/mysql
-
-SWAP: 
-
     # zfs create -V 4G -b $(getconf PAGESIZE) \
     -o logbias=throughput -o sync=always \
     -o primarycache=metadata \
     -o com.sun:auto-snapshot=false <pool name>/swap
 
-#5 - Populate the new system with stage3 gentoo. 
+DATABASE: 
+Ref: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
+For mongodb, actualy, i don't know what is the best...
 
+#5 - Populate the new system with stage3 gentoo. 
 5.1 - Change directory:
 
     # cd /mnt
 
 5.2 - Download stage 3 from 'pullstage3' and choose stage3-amd64-hardened+nomultilib-*.tar.bz2:
 
-    # pullstage3
+    # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
-After download, quit program with q.
+If you want control gpg signature and sha512 digest, download too:  
+stage3-amd64-hardened+nomultilib-*.tar.bz2.CONTENTS  
+stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
+stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
+    
+    # sha512sum stage3-amd64-<release>.tar.bz2
+    Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
+    # gpg --recv-key 0xBB572E0E2D182910
+    # gpg --verify stage3-amd64-*.tar.bz2.DIGESTS.asc
+    gpg: Signature made Fri 05 Dec 2014 02:42:44 AM CET
+    gpg:                using RSA key 0xBB572E0E2D182910
+    gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+    gpg: WARNING: This key is not certified with a trusted signature!
+    gpg:          There is no indication that the signature belongs to the owner.
+    Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
 
-5.2 - Or manual way:
-
-    # wget -cv https://linux.rz.ruhr-uni-bochum.de/download/gentoo-mirror/releases/amd64/autobuilds/current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-20160707.tar.bz2
-
-5.3 - Extract
+5.2 - Extract
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
-5.4 - Remove stage3:
+5.3 - Remove stage3:
 
-    # rm stage3-amd64-hardened*.tar.bz2
+    # rm stage3-amd64-hardened*
 
 #6 - Export, import pool.
-
 Change directory before:
 
     # cd
@@ -218,33 +229,33 @@ Change directory before:
 If no error, u can continious.
 
 #7 - Mount boot partition now: 
-7.1 - BIOS and LEGACY:
+7.1 - Whole Disk BIOS:
 
     # mount /dev/sda2 /mnt/boot
 
-7.1 - UEFI:
+7.1 - Whole Disk UEFI:
 
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/sda2 /mnt/boot/efi
 
-7.1 - Usb or microsd BIOS:
+7.1 - Hybrid BIOS:
 
     # umount /tmp/usb (if used for encryption)
     # mkdir /mnt/mnt/usb
-    # mount /dev/sdX /mnt/mnt/usb
+    # mount /dev/sdX2 /mnt/mnt/usb
 
-7.1 - Usb or microsd UEFI:
+7.1 - Hybrid UEFI:
     
     # umount /tmp/usb (if used for encryption)
     # mkdir -p /mnt/boot/efi
-    # mount /dev/sdX /mnt/boot/efi
+    # mount -t vfat /dev/sdX2 /mnt/boot/efi
 
 7.2 - Activate normal swap ( unencrypted ):
 
     # mkswap /dev/zvol/<pool name>/swap
     # swapon /dev/zvol/<pool name>/swap
 
-7.2 - Encrypted swap will be activate after in chroot or after booting.
+7.2 - Encrypted swap will be activate later in chroot or after booting.
 
 #8 - Clone my repository, configure system and Chroot into:
 8.1 - Clone my config file for minimal system gentoo:
@@ -279,6 +290,8 @@ List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.
 
 Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS). 
 
+Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
+
 8.4 - Chroot, launch my script :)
 
     # gentoo-chroot /mnt
@@ -287,23 +300,16 @@ Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS).
 
     # source /etc/profile && env-update
 
-8.6 - Update gentoo:
+8.6 - Update gentoo: (10 min on my netbook...), dont worry about Ninja-Tool and pentoo repository error.
 
     # emerge-webrsync
 
-8.7 - For crypt system:  
-
-Enable USE="cryptsetup" in /etc/portage/make.conf, it will add /etc/crypttab witch required for encrypted swap.
-
-    # vim /etc/portage/make.conf
-    USE="-* <other flag> cryptsetup"
-
-8.8 - emerge the first world:
+8.7 - emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
 
     # emerge --ask --update --deep --newuse @world 
 
 #9 - Configure locale and system:
-9.1 - Install your favorite editor file:
+9.1 - Install your favorite editor file: (optional)
 
     # emerge --oneshot vim
 
@@ -332,7 +338,7 @@ List of timezone into /usr/share/zoneinfo/
     # echo "Europe/Paris" > /etc/timezone
     # emerge --config sys-libs/timezone-data 
 
-    # vim /etc/locale.gen : (uncomment en_US.UTF-8 UTF-8 for American-English)
+    # vim /etc/locale.gen : (uncomment what u use)
     fr_FR.UTF-8 UTF-8
 
     # locale-gen
@@ -353,13 +359,21 @@ Console font are located in /usr/share/consolefonts:
     # setfont lat9u-16 -m 8859-15 (fr)
     # showconsolefont
 
+And fix it in vconsole.conf.
+
+    # vim /etc/vconsole.conf
+    FONT=lat9u-16
+    FONT_MAP=8859-15
+    KEYMAP=fr-latin9
+
 9.5 - Add 2 new overlay repository (optional):
 
     # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
     # emaint sync -r Ninja-Tools
     # emaint sync -r pentoo
-    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer /etc/portage/package.accept_keywords/
+    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
+    /etc/portage/package.accept_keywords/
 
 9.6 - Systemd:
 
@@ -374,12 +388,13 @@ Console font are located in /usr/share/consolefonts:
 
     # emerge -uDNav xorg-server
 
-9.7 - Hostname:
+9.7 - Hostname: be extremely creatif here, so i choose dojoninja.
 
-    # echo "hostname" > /etc/hostname
-    # echo 'hostname="hostname"' > /etc/conf.d/hostname
+    # echo dojoninja > /etc/hostname
+    # vim /etc/hosts
+    127.0.1.1   dojoninja.localdomain  dojoninja
 
-if no domain name:
+if you don't have a real domain name:
 
     # vim /etc/issue
     This is \n (\s \m \r) \t
@@ -429,23 +444,23 @@ Example with wifi:
     ADMINS ALL=(ALL) ALL
 
 #10 - Fstab:
-10.1 - For BIOS:
+10.1 - Whole Disk BIOS:
 
     # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="<place UUID of /boot>" /boot ext2 default 0 2
 
-10.1 - For UEFI:
+10.1 - Whole Disk UEFI:
 
     # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="F32C-95A8" /boot/efi vfat noauto 0 1
 
-10.1 - For Usb - MicroSD BIOS:
+10.1 - Hybrid BIOS:
 
    UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
 
-10.1 - For Usb - MicroSD UEFI:
+10.1 - Hybrid UEFI:
 
     UUID="" /boot/efi vfat noauto 0 0
 
@@ -481,9 +496,8 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
-
 #11 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
-I do not speak here about option for compile spécific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
+I do not speak here about option for compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
 
     # echo "sys-kernel/hardened-sources symlink" > \
     /etc/portage/package.use/hardened-sources
@@ -771,28 +785,46 @@ Finally, recompile kernel and install it:
     # make && make modules_install && make install
 
 #12 - Install dracut and grub and create initrd:
-12.1 - Emerge: 
+12.1 - Emerge grub, dracut and generate an initrd: 
 
     # emerge -av grub dracut
     # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
 
-12.2 - For BIOS and LEGACY:
+12.2 - Control parameter for grub:
+
+All install must have:
+
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+
+If you have an encrypted device:
+
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd rd.luks.key=/key.gpg:UUID=<uuid device for usb or microsd>"
+
+12.3 - Whole Disk BIOS:
 
     # grub-install --target=i386-pc /dev/sda
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-12.2 - Usb, microsd BIOS:
+12.3 - Hybrid BIOS:
 
     # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
     # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
 
-12.2 - Usb, microsd UEFI (normally alrealy mount into /boot/efi), continous bellow:
+12.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
 
-12.2 - For UEFI:
+12.3 - Whole Disk UEFI:
 
     # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
     --bootloader-id=gentoo
     # grub2-mkconfig -o /boot/grub/grub.cfg
+
+12.4 - All command must ended by:
+
+    Installation finished. No error reported.
+
+Else boot will fail to boot.
 
 If grub fail with UEFI, create entry manually with efibootmgr:
 
@@ -801,10 +833,6 @@ If grub fail with UEFI, create entry manually with efibootmgr:
 
     # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
-
-12.2 - All command must ended by else boot will fail:
-
-    Installation finished. No error reported.
 
 #13 - Create group, user:
 13.1 - Define group and create new user:
