@@ -73,7 +73,7 @@ If you want encrypted device, choose an hybrid install.
 
 3.1 - Whole disk UEFI and hybrid UEFI: format with FAT32.
 
-    # mkfs.vfat -F32 /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.vfat -F32 -n efiboot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
@@ -84,7 +84,16 @@ If you want encrypted device, choose an hybrid install.
     # dd if=/dev/urandom bs=83388607 count=1 | \
     gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
-3.2b - Encrypt Zfs disk or partition with gpg key.
+3.2b - Look what's the best ciphers, hashes and modes for you:
+
+    # cryptsetup benchmark
+
+On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
+on other computer, serpent-xts lenght 256 or 512 is better.
+
+3.2c - Encrypt Zfs disk or partition with gpg key.
+
+With xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c aes-xts-plain64 -h sha512 -l 512 \
@@ -92,6 +101,16 @@ If you want encrypted device, choose an hybrid install.
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c aes-xts-plain64 -l 512 \
+    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
+
+with serpent-xts:
+
+    # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    -c serpent-xts-plain64 -h sha512 -l 512 \
+    luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+
+    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    -c serpent-xts-plain64 -l 512 \
     luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
 LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc.
@@ -271,12 +290,10 @@ If no error, u can continious.
 8.3 - Control some variable from /mnt/etc/portage/make.conf:
 
     # vim /mnt/etc/portage/make.conf
-    CFLAGS=""
     MAKEOPTS="-j2" "-j1" if you have only 2G RAM.
     USE="" 
     LINGUAS=""
     L10N=""
-    VIDEO_CARDS=""
     GRUB_PLATFORMS="" "pc" for bios, "efi-64" for uefi
     CPU_FLAGS_X86=""
     INPUT_DEVICES="" 
@@ -288,9 +305,8 @@ List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.
 List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
 List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
 
-Find you're [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS). 
-
-Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
+**CFLAGS**: We configure CFLAGS very soon in chroot, gcc is not present in ISO.
+**Encrypt**: Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
 
 8.4 - Chroot, launch my script :)
 
@@ -304,9 +320,57 @@ Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, al
 
     # emerge-webrsync
 
-8.7 - emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
+8.7 - CFLAGS: REF - [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
+    
+    # touch native.cc march.cc
+    # gcc -fverbose-asm -march=native native.cc -S
+    # grep march native.s
+    options passed:    -D_GNU_SOURCE native.cc -march=core2 -mmmx -mno-3dnow
+ 
+Replace core2 with youre values:
+
+    # gcc -fverbose-asm -march=core2 march.cc -S
+    # sed -i 1,/options\ enabled/d march.s
+    # sed -i 1,/options\ enabled/d native.s
+    # diff march.s native.s
+    20.21c20,21
+    < # -mlong-double-80 -mmmx -mno-sse4 -mpush-args -mred-zone -msahf -msse
+    ...
+    ---
+    > # -mlong-double-80 -mmmx -mpush-arg -mred-zone -msahf -msse -msse2 -msse3
+    ...
+
+Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it.
+
+    # gcc -fverbose-asm -march=core2 -msse4 march.cc -S 
+    # sed -i 1,/options\ enabled/d march.s
+    # diff march.s native.s
+    21c21
+    < # -mlong-double-80 -mmmx -mpopcnt -mpush-args -mred-zone -msahf -msse
+    < # -msse2 -msse3 -msse4 -msse4.1 -msse4.2 -mssse3 -mtls-direct-seg-refs
+    ---
+    > # -mlong-double-80 -mmmx -mpush-args -mred-zone -msahf -msse -msse2 -msse3
+    > # -msse2 -msse3 -msse4.1 -mssse3 -mtls-direct-seg-refs
+
+Now, i need disable 'popcnt' and 'sse4.2' features.
+
+    # gcc -fverbose-asm -march=core2 -msse4 -mno-popcnt -mno-sse4.2 march.cc -S 
+    # sed -i 1,/options\ enabled/d march.s
+    # diff march.s native.s
+    
+    <return nothing, it's good we have finally found !>
+
+Now, in /etc/portage/make.conf:
+
+    CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
+    
+8.8 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
 
     # emerge --ask --update --deep --newuse @world 
+
+8.9 - (optional) If you found the result of CFLAGS, 
+send me the result with output of command:
+<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
 
 #9 - Configure locale and system:
 9.1 - Install your favorite editor file: (optional)
@@ -448,7 +512,7 @@ Example with wifi:
 
     # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
-    UUID="<place UUID of /boot>" /boot ext2 default 0 2
+    UUID="<place UUID of /boot>" /boot ext4 default,noatime,nodiratime 0 2
 
 10.1 - Whole Disk UEFI:
 
@@ -458,7 +522,7 @@ Example with wifi:
 
 10.1 - Hybrid BIOS:
 
-   UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
+    UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
 
 10.1 - Hybrid UEFI:
 
@@ -481,7 +545,7 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
     # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
-10.3 - Encrypted system swap: (optional)
+10.3 - Set up encrypted swap: (optional)
     
     # echo swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
     swap,cipher=aes-xts-plain64:sha256,size=256 >> /etc/crypttab
@@ -755,11 +819,11 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     CONFIG_DEFAULT_SECURITY=""
     CONFIG_CRYPTO=y
 
-You need activate you driver too before launch 'make', and we must launch it before activate ZFS.
+When you have finish, (enable network card, wifi, video card, sound card, etc) you must launch a first 'make'.
 
     # make
     
-Enable ZFS here:
+And go to build ZFS:
 
     # env EXTRA_ECONF='--enable-linux-builtin' \
     ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.7.ebuild clean configure
@@ -771,7 +835,7 @@ Enable ZFS here:
     # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.7/work/zfs-kmod-0.6.5.7/ && \
     ./copy-builtin /usr/src/linux)
 
-After this, you just need to edit the kernel config to enable  
+After this, you just need to edit the kernel (AGAIN ^) for enable  
 CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 
     # vim .config
@@ -826,13 +890,17 @@ If you have an encrypted device:
 
 Else boot will fail to boot.
 
-If grub fail with UEFI, create entry manually with efibootmgr:
+If grub fail with UEFI:  
+create entry manually with efibootmgr:
 
     # mkdir -p /boot/efi/EFI/GENTOO
     # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
 
     # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
+
+If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
+Version of ZFS and SPL is not the same than archlinux.
 
 #13 - Create group, user:
 13.1 - Define group and create new user:
