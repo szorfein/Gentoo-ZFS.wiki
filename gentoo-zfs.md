@@ -1,6 +1,22 @@
-#0 - Change default keyboard for non-english. 
+#0 - Initialize work station.
+0.1 - Change default keyboard for non-english. 
 
     # loadkeys fr-latin9
+
+0.2 - If no network:  
+0.2a - With Ethernet, try with dhcpcd:
+
+    # dhcpcd enp3s0
+
+Or manually with ip tools:
+
+    # ip link set enp3s0 up
+    # ip addr add 192.168.1.2/24 broadcast 192.168.1.255 dev enp3s0
+    # ip route add default via 192.168.1.1
+
+0.2b - Wifi:
+
+    # wifi-menu
 
 #1 - Clear old data.
 1.1 - For old ZFS:
@@ -305,7 +321,7 @@ List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.
 List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
 List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
 
-**CFLAGS**: We configure CFLAGS very soon in chroot, gcc is not present in ISO.
+**CFLAGS**: We configure CFLAGS very soon in chroot, gcc is not present in ISO.  
 **Encrypt**: Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
 
 8.4 - Chroot, launch my script :)
@@ -316,7 +332,7 @@ List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.
 
     # source /etc/profile && env-update
 
-8.6 - Update gentoo: (10 min on my netbook...), dont worry about Ninja-Tool and pentoo repository error.
+8.6 - Update gentoo: (10 min on my netbook...), dont worry about ninjatools and pentoo repository error.
 
     # emerge-webrsync
 
@@ -364,24 +380,347 @@ Now, in /etc/portage/make.conf:
 
     CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
     
-8.8 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
+If you found the result of CFLAGS, 
+you can send me result with output of command:
+<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
+
+8.8 - Emerge kernel now before emerge @world.
+
+    # emerge -av ">=hardened-sources-4.7"
+
+8.9 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
 
     # emerge --ask --update --deep --newuse @world 
 
-8.9 - (optional) If you found the result of CFLAGS, 
-send me the result with output of command:
-<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
+#9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
+Until the last command work, we have time for compile the kernel.  
+I do not speak here about option for compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
 
-#9 - Configure locale and system:
-9.1 - Install your favorite editor file: (optional)
+    # cd /usr/src/linux
+    # vim .config
+
+    // SATA disk support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+    CONFIG_SCSI=y
+    CONFIG_BLK_DEV_SD=y
+    #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
+    CONFIG_ATA=y
+
+    // OLD IDE support
+    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+    CONFIG_IDE=y
+    CONFIG_IDE_GD=y
+    CONFIG_IDE_GD_ATA=y
+    #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
+    #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
+    CONFIG_IDE_GENERIC=y
+
+    // CRYPT LUKS
+    // REF: https://wiki.gentoo.org/wiki/Dm-crypt
+    CONFIG_MODULES=y
+    CONFIG_MD=y
+    CONFIG_BLK_DEV_DM=y
+    CONFIG_DM_CRYPT=y
+    CONFIG_CRYPTO=y
+    CONFIG_CRYPTO=XTS=y
+    CONFIG_CRYPTO_SHA256=y
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_USER_API_SKCIPHER=y
+    CONFIG_BLK_DEV_INITRD=y
+    CONFIG_CRYPTO_SERPENT=y
+    CONFIG_CRYPTO_SHA512=y
+
+    // ZFS
+    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
+    // REF: https://github.com/zfsonlinux/zfs/issues/1757
+    CONFIG_CRYPTO_DEFLATE=y
+    CONFIG_ZLIB_DEFLATE=y
+    CONFIG_KALLSYMS=y
+    CONFIG_CRYPTO_LZ4=y
+    CONFIG_CRYPTO_LZ4HC=y
+    CONFIG_RD_LZ4=y
+    CONFIG_LZ4_DECOMPRESS=y
+    CONFIG_LZ4_COMPRESS=y
+
+    // NTFS - you will need to install sys-fs/ntfs3g too
+    CONFIG_FUSE_FS=y
+
+    // FAT - install sys-fs/dosfstools
+    CONFIG_VFAT_FS=m
+
+    // EXT4 Security flag
+    CONFIG_EXT4_FS_POSIX_ACL=y
+    CONFIG_EXT4_FS_SECURITY=y
+
+    // SYSTEMD
+    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
+    CONFIG_UEVENT_HELPER_PATH=""
+    # CONFIG_FW_LOADER_USER_HELPER=n
+    CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
+    CONFIG_EXT4_FS_POSIX_ACL=y
+    CONFIG_CFS_BANDWIDTH=y
+    CONFIG_SCHED_DEBUG=y
+    # CONFIG_RT_GROUP_SCHED=n
+    # CONFIG_AUDIT=n
+
+    // UEFI - DON'T NEED FOR BIOS SYSTEM
+    // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
+    CONFIG_RELOCATABLE=y
+    CONFIG_EFI=y
+    CONFIG_EFI_STUB=y
+    CONFIG_FB_EFI=y
+    CONFIG_FRAMEBUFFER_CONSOLE=y
+    #CONFIG_EFI_VARS=n
+    CONFIG_EFI_ESRT=y
+    CONFIG_EFI_RUNTIME_MAP=y
+    CONFIG_EFI_RUNTIME_WRAPPERS=y
+    CONFIG_EFIVAR_FS=y
+
+    // GPT alrealy enable
+    // mount ISO, alrealy enable
+
+    // WIFI
+    // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
+    WIRELESS=y
+    CONFIG_NET=y
+    #CONFIG_CFG80211_DEFAULT_PS=n 
+    CONFIG_WIRELESS=y
+    CONFIG_CFG80211=y
+    CONFIG_MAC80211=y
+    CONFIG_MAC80211_RC_MINSTREL=y
+    CONFIG_MAC80211_RC_MINSTREL_HT=y
+    CONFIG_MAC80211_LEDS=y
+    CONFIG_CFG80211_WEXT=y
+    CONFIG_WLAN=y
+    <Select the driver for your Wifi network device as Module>
+    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_AES_X86_64=y
+    CONFIG_CRYPTO_AES_NI_INTEL=y
+
+    // NFTABLES
+    // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
+    CONFIG_BRIDGE=m
+    CONFIG_NF_TABLES=m
+    CONFIG_NF_TABLES_INET=m
+    CONFIG_NFT_EXTHDR=m
+    CONFIG_NFT_META=m
+    CONFIG_NFT_CT=m
+    CONFIG_NFT_RBTREE=m
+    CONFIG_NFT_HASH=m
+    CONFIG_NFT_COUNTER=m
+    CONFIG_NFT_LOG=m
+    CONFIG_NFT_LIMIT=m
+    CONFIG_NFT_MASQ=m
+    CONFIG_NFT_REDIR=m
+    CONFIG_NFT_NAT=m
+    CONFIG_NFT_QUEUE=m
+    CONFIG_NFT_REJECT=m
+    CONFIG_NFT_REJECT_INET=m
+    CONFIG_NFT_COMPAT=m
+    CONFIG_NFT_CHAIN_ROUTE_IPV4=m
+    CONFIG_NFT_REJECT_IPV4=m
+    CONFIG_NFT_CHAIN_NAT_IPV4=m
+    CONFIG_NFT_MASQ_IPV4=m
+    # CONFIG_NFT_REDIR_IPV4 is not set
+    CONFIG_NFT_CHAIN_ROUTE_IPV6=m
+    CONFIG_NFT_REJECT_IPV6=m
+    CONFIG_NFT_CHAIN_NAT_IPV6=m
+    CONFIG_NFT_MASQ_IPV6=m
+    # CONFIG_NFT_REDIR_IPV6 is not set
+    NF_TABLES_BRIDGE=m
+    CONFIG_NFT_BRIDGE_META=m
+    CONFIG_NFT_BRIDGE_REJECT=m
+
+    // Grsecurity
+    CONFIG_GRKERNSEC=y
+
+    /*
+    / Pax Control
+    /*
+    CONFIG_PAX=y
+    CONFIG_PAX_XATTR_PAX_FLAGS=y
+    CONFIG_PAX_HAVE_ACL_FLAGS=y
+
+    /*
+    / Non-Executable page
+    /*
+    CONFIG_PAX_NOEXEC=y
+    CONFIG_PAX_PAGEEXEC=y
+    CONFIG_PAX_EMUTRAMP=y
+    CONFIG_PAX_MPROTECT=y
+    #CONFIG_PAX_MPROTECT_COMPAT=y
+    CONFIG_PAX_KERNEXEC=y
+    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD_BTS=y
+    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD="bts"
+
+    /*
+    / Address Space Layout Randomization
+    /*
+    CONFIG_PAX_ASLR=y
+    CONFIG_PAX_RANDKSTACK=y
+    CONFIG_PAX_RANDUSTACK=y
+    CONFIG_PAX_RANDMMAP=y
+
+    /*
+    / Role Based Access Control Options
+    /*
+    CONFIG_GRKERNSEC_ACL_HIDEKERN=y
+    CONFIG_GRKERNSEC_ACL_MAXTRIES=3
+    CONFIG_GRKERNSEC_ACL_TIMEOUT=30
+
+    /*
+    / Memory Protections
+    /*
+    CONFIG_GRKERNSEC_PROC_MEMMAP=y
+    CONFIG_GRKERNSEC_HIDESYM=y
+
+    /*
+    / Filesystem Protection
+    /*
+    CONFIG_GRKERNSEC_PROC=y
+    CONFIG_GRKERNSEC_PROC_USERGROUP=y
+    CONFIG_GRKERNSEC_PROC_GID=666
+    CONFIG_GRKERNSEC_PROC_ADD=y
+    CONFIG_GRKERNSEC_LINK=y
+    CONFIG_GRKERNSEC_SYMLINKOWN=y
+    # CONFIG_GRKERNSEC_FIFO=y   (bspwm require FIFO in /tmp, i dont have try to enable)
+    CONFIG_GRKERNSEC_SYSFS_RESTRICT=y
+    CONFIG_GRKERNSEC_DEVICE_SIDECHANNEL=y
+    CONFIG_GRKERNSEC_CHROOT=y
+    CONFIG_GRKERNSEC_CHROOT_MOUNT=y
+    CONFIG_GRKERNSEC_CHROOT_DOUBLE=y
+    CONFIG_GRKERNSEC_CHROOT_PIVOT=y
+    CONFIG_GRKERNSEC_CHROOT_CHDIR=y
+    CONFIG_GRKERNSEC_CHROOT_CHMOD=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_FCHDIR=y
+    CONFIG_GRKERNSEC_CHROOT_MKNOD=y
+    CONFIG_GRKERNSEC_CHROOT_SHMAT=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_UNIX=y # disable if u need wine under chroot
+    CONFIG_GRKERNSEC_CHROOT_FINDTASK=y
+    CONFIG_GRKERNSEC_CHROOT_NICE=y
+    CONFIG_GRKERNSEC_CHROOT_SYSCTL=y
+    CONFIG_GRKERNSEC_CHROOT_RENAME=y
+    CONFIG_GRKERNSEC_CHROOT_CAPS=y
+    CONFIG_GRKERNSEC_CHROOT_INITRD=y
+
+    /*
+    / Kernel Auditing
+    /*
+    # CONFIG_GRKERNSEC_EXECLOG (produce a lot of message, kill performance on little netbook)
+    CONFIG_GRKERNSEC_RESLOG=y
+    CONFIG_GRKERNSEC_CHROOT_EXECLOG=y
+    CONFIG_GRKERNSEC_AUDIT_CHDIR=y
+    CONFIG_GRKERNSEC_AUDIT_MOUNT=y
+    CONFIG_GRKERNSEC_SIGNAL=y
+    CONFIG_GRKERNSEC_FORKFAIL=y
+    CONFIG_GRKERNSEC_TIME=y
+    CONFIG_GRKERNSEC_PROC_IPADDR=y
+
+    /* 
+    / Executable Protections
+    /*
+    CONFIG_GRKERNSEC_DMESG=y
+    CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
+    CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
+    CONFIG_GRKERNSEC_TPE=y
+    CONFIG_GRKERNSEC_TPE_INVERT=y
+    CONFIG_GRKERNSEC_TPE_GID=10
+
+When you have finish, (don't missed to enable network card, wifi,  
+video card, sound card, etc) launch a first 'make'.
+
+    # make
+    
+And go to build ZFS, only v6.5.8 !:
+
+    # env EXTRA_ECONF='--enable-linux-builtin' \
+    ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.8.ebuild clean configure
+    # (cd /var/tmp/portage/sys-kernel/spl-0.6.5.8/work/spl-0.6.5.8 && \
+    ./copy-builtin /usr/src/linux)
+    # env EXTRA_ECONF='--with-spl=/usr/src/linux \
+    --enable-linux-builtin --with-spl-obj=/usr/src/linux' \
+    ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.6.5.8.ebuild clean configure
+    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.8/work/zfs-kmod-0.6.5.8/ && \
+    ./copy-builtin /usr/src/linux)
+
+After this, you just need to edit the kernel (AGAIN ^) for enable  
+CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
+
+    # vim .config
+    CONFIG_SPL=y
+    CONFIG_ZFS=y
+
+    # emerge --oneshot --verbose sys-fs/zfs
+
+Finally, recompile kernel and install it:
+
+    # make && make modules_install && make install
+
+#10 - Install dracut and grub and create initrd:
+10.1 - Emerge grub, dracut and generate an initrd: 
+
+    # emerge -av grub dracut
+    # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
+
+10.2 - Control parameter for grub:
+
+All install must have:
+
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+
+If you have an encrypted device:
+
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd rd.luks.key=/key.gpg:UUID=<uuid device for usb or microsd>"
+
+10.3 - Whole Disk BIOS:
+
+    # grub-install --target=i386-pc /dev/sda
+    # grub-mkconfig -o /boot/grub/grub.cfg
+
+10.3 - Hybrid BIOS:
+
+    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
+    # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
+
+10.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
+
+10.3 - Whole Disk UEFI:
+
+    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --bootloader-id=gentoo
+    # grub2-mkconfig -o /boot/grub/grub.cfg
+
+10.4 - All command must ended by:
+
+    Installation finished. No error reported.
+
+Else boot will fail to boot.
+
+If grub fail with UEFI:  
+create entry manually with efibootmgr:
+
+    # mkdir -p /boot/efi/EFI/GENTOO
+    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
+
+    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
+    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
+
+If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
+Version of ZFS and SPL is not the same than archlinux.
+
+#11 - Configure locale and system:
+11.1 - Install your favorite editor file: (optional)
 
     # emerge --oneshot vim
 
-9.2 - Needed by systemd:
+11.2 - Needed by systemd:
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-9.3 - Enable emerge-webrsync verification with gpg:
+11.3 - Enable emerge-webrsync verification with gpg:
 
     # emerge --ask app-crypt/gentoo-keys
 
@@ -395,7 +734,7 @@ send me the result with output of command:
     gpg > 4
     gpg > quit
 
-9.4 - Locale:
+11.4 - Locale:
 
 List of timezone into /usr/share/zoneinfo/
 
@@ -430,7 +769,7 @@ And fix it in vconsole.conf.
     FONT_MAP=8859-15
     KEYMAP=fr-latin9
 
-9.5 - Add 2 new overlay repository (optional):
+11.5 - Add 2 new overlay repository (optional):
 
     # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
@@ -439,12 +778,12 @@ And fix it in vconsole.conf.
     # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
     /etc/portage/package.accept_keywords/
 
-9.6 - Systemd:
+11.6 - Systemd:
 
     # vim /etc/systemd/journald.conf
     SystemMaxUse=50M
 
-9.7 - Non-Root X, add video card into /etc/portage/package.accept_keyword/system.
+11.7 - Non-Root X, add video card into /etc/portage/package.accept_keyword/system.
 
     # vim /etc/portage/package.accept_keywords/system
     x11-drivers/xf86-video-nouveau
@@ -452,7 +791,7 @@ And fix it in vconsole.conf.
 
     # emerge -uDNav xorg-server
 
-9.7 - Hostname: be extremely creatif here, so i choose dojoninja.
+11.7 - Hostname: be extremely creatif here, so i choose dojoninja.
 
     # echo dojoninja > /etc/hostname
     # vim /etc/hosts
@@ -463,7 +802,7 @@ if you don't have a real domain name:
     # vim /etc/issue
     This is \n (\s \m \r) \t
 
-9.8 - Network:
+11.8 - Network:
 
     # emerge -av netctl
 
@@ -498,7 +837,7 @@ Example with wifi:
 
     # netctl enable wifi
 
-9.9 - Sudo:
+11.9 - Sudo:
 
     # emerge -av sudo
     # vim /etc/sudoers
@@ -507,28 +846,28 @@ Example with wifi:
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-#10 - Fstab:
-10.1 - Whole Disk BIOS:
+#12 - Fstab:
+12.1 - Whole Disk BIOS:
 
     # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="<place UUID of /boot>" /boot ext4 default,noatime,nodiratime 0 2
 
-10.1 - Whole Disk UEFI:
+12.1 - Whole Disk UEFI:
 
     # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
     UUID="F32C-95A8" /boot/efi vfat noauto 0 1
 
-10.1 - Hybrid BIOS:
+12.1 - Hybrid BIOS:
 
     UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
 
-10.1 - Hybrid UEFI:
+12.1 - Hybrid UEFI:
 
     UUID="" /boot/efi vfat noauto 0 0
 
-10.2 - Add memory for compilation for more than 4G. (optional):
+12.2 - Add memory for compilation for more than 4G. (optional):
 
     # vim /etc/fstab
     tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
@@ -545,7 +884,7 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
     # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
-10.3 - Set up encrypted swap: (optional)
+12.3 - Set up encrypted swap: (optional)
     
     # echo swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
     swap,cipher=aes-xts-plain64:sha256,size=256 >> /etc/crypttab
@@ -556,351 +895,10 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
 
     # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
 
-10.4 - Limit /tmp size into fstab:
+12.4 - Limit /tmp size into fstab:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
-#11 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
-I do not speak here about option for compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
-
-    # echo "sys-kernel/hardened-sources symlink" > \
-    /etc/portage/package.use/hardened-sources
-    # emerge -av "=sys-kernel/hardened-sources-4.6
-
-    # cd /usr/src/linux
-    # vim .config
-
-    // SATA disk support
-    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
-    CONFIG_SCSI=y
-    CONFIG_BLK_DEV_SD=y
-    #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
-    CONFIG_ATA=y
-
-    // OLD IDE support
-    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
-    CONFIG_IDE=y
-    CONFIG_IDE_GD=y
-    CONFIG_IDE_GD_ATA=y
-    #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
-    #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
-    CONFIG_IDE_GENERIC=y
-
-    // CRYPT LUKS
-    // REF: https://wiki.gentoo.org/wiki/Dm-crypt
-    CONFIG_MODULES=y
-    CONFIG_MD=y
-    CONFIG_BLK_DEV_DM=y
-    CONFIG_DM_CRYPT=y
-    CONFIG_CRYPTO=y
-    CONFIG_CRYPTO=XTS=y
-    CONFIG_CRYPTO_SHA256=y
-    CONFIG_CRYPTO_AES=y
-    CONFIG_CRYPTO_AES_X86_64=y
-    CONFIG_CRYPTO_USER_API_SKCIPHER=y
-    CONFIG_BLK_DEV_INITRD=y
-
-    // ZFS
-    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
-    // REF: https://github.com/zfsonlinux/zfs/issues/1757
-    CONFIG_CRYPTO_DEFLATE=y
-    CONFIG_ZLIB_DEFLATE=y
-    CONFIG_KALLSYMS=y
-    CONFIG_CRYPTO_LZ4=y
-    CONFIG_CRYPTO_LZ4HC=y
-    CONFIG_RD_LZ4=y
-    CONFIG_LZ4_DECOMPRESS=y
-    CONFIG_LZ4_COMPRESS=y
-
-    // for mount vfat
-    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
-    CONFIG_NLS_ISO8859_1=y
-    CONFIG_FAT_DEFAULT_CODEPAGE=437
-    CONFIG_VFAT_FS=y
-    CONFIG_FAT_FS=y
-
-    // NTFS - you will need to install sys-fs/ntfs3g too
-    CONFIG_FUSE_FS=y
-
-    // FAT - install sys-fs/dosfstools
-    CONFIG_VFAT_FS=y
-    CONFIG_FAT_DEFAULT_CODEPAGE=437
-    CONFIG_FAT_DEFAULT_IOCHARSET="iso8859-1"
-
-    // TMPFS
-    CONFIG_TMPFS=y
-
-    // SYSTEMD
-    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
-    CONFIG_DEVTMPFS=y
-    CONFIG_CGROUPS=y 
-    CONFIG_INOTIFY_USER=y
-    CONFIG_SIGNALFD=y
-    CONFIG_TIMERFD=y
-    CONFIG_EPOLL=y
-    CONFIG_NET=y
-    CONFIG_SYSFS=y
-    CONFIG_PROC_FS=y
-    CONFIG_FHANDLE=y
-    # CONFIG_SYSFS_DEPRECATED=n
-    CONFIG_UEVENT_HELPER_PATH=""
-    # CONFIG_FW_LOADER_USER_HELPER=n
-    CONFIG_DMIID=y
-    CONFIG_BLK_DEV_BSG=y
-    CONFIG_NET_NS=y
-    CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
-    CONFIG_IPV6=y
-    CONFIG_AUTOFS4_FS=y
-    CONFIG_FS_POSIX_ACL=y
-    CONFIG_TMPFS_POSIX_ACL=y
-    CONFIG_TMPFS_XATTR=y
-    CONFIG_EXT4_FS_POSIX_ACL=y
-    CONFIG_SECCOMP=y
-    CONFIG_CGROUP_SCHED=y
-    CONFIG_FAIR_GROUP_SCHED=y
-    CONFIG_CFS_BANDWIDTH=y
-    CONFIG_SCHEDSTATS=y
-    CONFIG_SCHED_DEBUG=y
-    # CONFIG_RT_GROUP_SCHED=n
-    # CONFIG_AUDIT=n
-
-    // UEFI - DON'T NEED FOR BIOS SYSTEM
-    // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
-    CONFIG_RELOCATABLE=y
-    CONFIG_EFI=y
-    CONFIG_EFI_STUB=y
-    CONFIG_FB_EFI=y
-    CONFIG_FRAMEBUFFER_CONSOLE=y
-    #CONFIG_EFI_VARS=n
-
-    CONFIG_EFI_ESRT=y
-    CONFIG_EFI_RUNTIME_MAP=y
-    CONFIG_EFI_RUNTIME_WRAPPERS=y
-    CONFIG_EFIVAR_FS=y
-
-    // GPT
-    CONFIG_EFI_PARTITION=y
-    CONFIG_CRYPTO_CRC32C=y
-    CONFIG_CRC32=y
-
-    // for mount ISO or other image
-    CONFIG_BLK_DEV_LOOP=y
-    CONFIG_BLK_DEV_LOOP_MIN_COUNT=8
-
-    // WIFI
-    // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
-    WIRELESS=y
-    CONFIG_NET=y
-    #CONFIG_CFG80211_DEFAULT_PS=n 
-    CONFIG_WIRELESS=y
-    CONFIG_CFG80211=y
-    CONFIG_MAC80211=y
-    CONFIG_MAC80211_RC_MINSTREL=y
-    CONFIG_MAC80211_RC_MINSTREL_HT=y
-    CONFIG_MAC80211_LEDS=y
-    CONFIG_CFG80211_WEXT=y
-    CONFIG_WLAN=y
-    <Select the driver for your Wifi network device as Module>
-    CONFIG_CRYPTO_AES=y
-    CONFIG_CRYPTO_AES_X86_64=y
-    CONFIG_CRYPTO_AES_NI_INTEL=y
-
-    // NFTABLES
-    // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
-    CONFIG_NFT_EXTHDR=m
-    CONFIG_NFT_META=m
-    CONFIG_NFT_CT=m
-    CONFIG_NFT_RBTREE=m
-    CONFIG_NFT_HASH=m
-    CONFIG_NFT_COUNTER=m
-    CONFIG_NFT_LOG=m
-    CONFIG_NFT_LIMIT=m
-    CONFIG_NFT_MASQ=m
-    CONFIG_NFT_REDIR=m
-    CONFIG_NFT_NAT=m
-    CONFIG_NFT_QUEUE=m
-    CONFIG_NFT_REJECT=m
-    CONFIG_NFT_REJECT_INET=m
-    CONFIG_NFT_COMPAT=m
-    CONFIG_NFT_CHAIN_ROUTE_IPV4=m
-    CONFIG_NFT_REJECT_IPV4=m
-    CONFIG_NFT_CHAIN_NAT_IPV4=m
-    CONFIG_NFT_MASQ_IPV4=m
-    # CONFIG_NFT_REDIR_IPV4 is not set
-    CONFIG_NFT_CHAIN_ROUTE_IPV6=m
-    CONFIG_NFT_REJECT_IPV6=m
-    CONFIG_NFT_CHAIN_NAT_IPV6=m
-    CONFIG_NFT_MASQ_IPV6=m
-    # CONFIG_NFT_REDIR_IPV6 is not set
-    CONFIG_NFT_BRIDGE_META=m
-    CONFIG_NFT_BRIDGE_REJECT=m
-
-    // Grsecurity
-    CONFIG_PAX_KERNEXEC_PLUGIN=y
-    CONFIG_PAX_PER_CPU_PGD=y
-    CONFIG_TASK_SIZE_MAX_SHIFT=42
-    CONFIG_PAX_USERCOPY_SLABS=y
-    CONFIG_GRKERNSEC=y
-    CONFIG_GRKERNSEC_CONFIG_CUSTOM=y
-    CONFIG_GRKERNSEC_PROC_GID=666
-    CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
-    CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
-
-    // Pax
-    CONFIG_PAX=y
-    CONFIG_PAX_XATTR_PAX_FLAGS=y
-    CONFIG_PAX_HAVE_ACL_FLAGS=y
-    CONFIG_PAX_NOEXEC=y
-    CONFIG_PAX_PAGEEXEC=y
-    CONFIG_PAX_EMUTRAMP=y
-    CONFIG_PAX_MPROTECT=y
-    CONFIG_PAX_MPROTECT_COMPAT=y
-    CONFIG_PAX_KERNEXEC=y
-    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD_BTS=y
-    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD="bts"
-    CONFIG_PAX_ASLR=y
-    CONFIG_PAX_RANDKSTACK=y
-    CONFIG_PAX_RANDUSTACK=y
-    CONFIG_PAX_RANDMMAP=y
-    CONFIG_PAX_REFCOUNT=y
-    CONFIG_PAX_CONSTIFY_PLUGIN=y
-    CONFIG_PAX_USERCOPY=y
-
-    CONFIG_GRKERNSEC_PERF_HARDEN=y
-    CONFIG_GRKERNSEC_PROC_MEMMAP=y
-    CONFIG_GRKERNSEC_HIDESYM=y
-
-    CONFIG_GRKERNSEC_PROC=y
-    CONFIG_GRKERNSEC_PROC_USERGROUP=y
-    CONFIG_GRKERNSEC_LINK=y
-    CONFIG_GRKERNSEC_SYMLINKOWN=y
-    CONFIG_GRKERNSEC_DEVICE_SIDECHANNEL=y
-    CONFIG_GRKERNSEC_CHROOT=y
-    CONFIG_GRKERNSEC_CHROOT_MOUNT=y
-    CONFIG_GRKERNSEC_CHROOT_DOUBLE=y
-    CONFIG_GRKERNSEC_CHROOT_PIVOT=y
-    CONFIG_GRKERNSEC_CHROOT_CHDIR=y
-    CONFIG_GRKERNSEC_CHROOT_CHMOD=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_FCHDIR=y
-    CONFIG_GRKERNSEC_CHROOT_MKNOD=y
-    CONFIG_GRKERNSEC_CHROOT_SHMAT=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_UNIX=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_FINDTASK=y
-    CONFIG_GRKERNSEC_CHROOT_NICE=y
-    CONFIG_GRKERNSEC_CHROOT_SYSCTL=y
-    CONFIG_GRKERNSEC_CHROOT_RENAME=y
-    CONFIG_GRKERNSEC_CHROOT_CAPS=y
-    CONFIG_GRKERNSEC_CHROOT_INITRD=y
-
-    CONFIG_GRKERNSEC_RESLOG=y
-    CONFIG_GRKERNSEC_CHROOT_EXECLOG=y
-    CONFIG_GRKERNSEC_AUDIT_CHDIR=y
-    CONFIG_GRKERNSEC_AUDIT_MOUNT=y
-    CONFIG_GRKERNSEC_SIGNAL=y
-    CONFIG_GRKERNSEC_FORKFAIL=y
-    CONFIG_GRKERNSEC_TIME=y
-    CONFIG_GRKERNSEC_PROC_IPADDR=y
-    CONFIG_GRKERNSEC_RWXMAP_LOG=y
-
-    CONFIG_GRKERNSEC_DMESG=y
-    CONFIG_GRKERNSEC_TPE=y
-    CONFIG_GRKERNSEC_TPE_INVERT=y
-    CONFIG_GRKERNSEC_TPE_GID=10
-
-    CONFIG_GRKERNSEC_FLOODTIME=10
-    CONFIG_GRKERNSEC_FLOODBURST=6
-    CONFIG_KEYS=y
-
-    CONFIG_SECURITY=y
-    CONFIG_SECURITYFS=y
-    CONFIG_SECURITY_NETWORK=y
-    CONFIG_INTEGRITY=y
-    CONFIG_DEFAULT_SECURITY_DAC=y
-    CONFIG_DEFAULT_SECURITY=""
-    CONFIG_CRYPTO=y
-
-When you have finish, (enable network card, wifi, video card, sound card, etc) you must launch a first 'make'.
-
-    # make
-    
-And go to build ZFS:
-
-    # env EXTRA_ECONF='--enable-linux-builtin' \
-    ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.7.ebuild clean configure
-    # (cd /var/tmp/portage/sys-kernel/spl-0.6.5.7/work/spl-0.6.5.7 && \
-    ./copy-builtin /usr/src/linux)
-    # env EXTRA_ECONF='--with-spl=/usr/src/linux \
-    --enable-linux-builtin --with-spl-obj=/usr/src/linux' \
-    ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.6.5.7.ebuild clean configure
-    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.7/work/zfs-kmod-0.6.5.7/ && \
-    ./copy-builtin /usr/src/linux)
-
-After this, you just need to edit the kernel (AGAIN ^) for enable  
-CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
-
-    # vim .config
-    CONFIG_SPL=y
-    CONFIG_ZFS=y
-
-    # emerge --oneshot --verbose sys-fs/zfs
-
-Finally, recompile kernel and install it:
-
-    # make && make modules_install && make install
-
-#12 - Install dracut and grub and create initrd:
-12.1 - Emerge grub, dracut and generate an initrd: 
-
-    # emerge -av grub dracut
-    # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
-
-12.2 - Control parameter for grub:
-
-All install must have:
-
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
-
-If you have an encrypted device:
-
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd rd.luks.key=/key.gpg:UUID=<uuid device for usb or microsd>"
-
-12.3 - Whole Disk BIOS:
-
-    # grub-install --target=i386-pc /dev/sda
-    # grub-mkconfig -o /boot/grub/grub.cfg
-
-12.3 - Hybrid BIOS:
-
-    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
-    # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
-
-12.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
-
-12.3 - Whole Disk UEFI:
-
-    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
-    --bootloader-id=gentoo
-    # grub2-mkconfig -o /boot/grub/grub.cfg
-
-12.4 - All command must ended by:
-
-    Installation finished. No error reported.
-
-Else boot will fail to boot.
-
-If grub fail with UEFI:  
-create entry manually with efibootmgr:
-
-    # mkdir -p /boot/efi/EFI/GENTOO
-    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
-
-    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
-    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
-
-If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
-Version of ZFS and SPL is not the same than archlinux.
 
 #13 - Create group, user:
 13.1 - Define group and create new user:
