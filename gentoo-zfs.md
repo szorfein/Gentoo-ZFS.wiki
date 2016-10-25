@@ -394,7 +394,9 @@ you can send me result with output of command:
 
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 Until the last command work, we have time for compile the kernel.  
-I do not speak here about option for compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
+I do not speak here about how compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
+
+9.1 - General Options:
 
     # cd /usr/src/linux
     # vim .config
@@ -627,12 +629,27 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10
 
+9.2 - Graphic Card:
+
+9.2a - nvidia:  
+[Nouveau](https://wiki.gentoo.org/wiki/Nouveau)  
+[nvidia-optimus](https://wiki.gentoo.org/wiki/NVIDIA/Optimus)  
+[Closed-source nvidia](https://wiki.gentoo.org/wiki/NVidia/nvidia-drivers)  
+
+9.2b - amd: (AMD has dropped the support for closed source fglrx)
+[New GPU](https://wiki.gentoo.org/wiki/Amdgpu)  
+[Radeon](https://wiki.gentoo.org/wiki/Radeon)  
+
+9.2c - Intel:  
+[Intel](https://wiki.gentoo.org/wiki/Intel)  
+
+9.3 - Launch Make:
 When you have finish, (don't missed to enable network card, wifi,  
-video card, sound card, etc) launch a first 'make'.
+sound card, etc) launch a first 'make'.
 
     # make
     
-And go to build ZFS, only v6.5.8 !:
+9.3 - Time for build ZFS, work only with v6.5.8:
 
     # env EXTRA_ECONF='--enable-linux-builtin' \
     ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.8.ebuild clean configure
@@ -653,7 +670,7 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 
     # emerge --oneshot --verbose sys-fs/zfs
 
-Finally, recompile kernel and install it:
+9.4 - Remake and install kernel:
 
     # make && make modules_install && make install
 
