@@ -1,5 +1,8 @@
+Wiki for install gentoo with zfs on ~999 lines;
+-----------------------------------------------
+
 #0 - Initialize work station.
-0.1 - Change default keyboard for non-english. 
+0.1 - Change default keyboard for non-english.  
 
     # loadkeys fr-latin9
 
@@ -19,19 +22,17 @@ Or manually with ip tools:
     # wifi-menu
 
 #1 - Clear old data.
-1.1 - For old ZFS:
+1.1 - Quickly reset a device:
 
-    # zpool destroy <name pool>
+    # zpool destroy <name pool>         # Remove older zpool
+    # sgdisk -Z /dev/disk/by-id/<disk>  # clear older GPT MBR.
+    # wipefs -a /dev/disk/by-id/<disk>  # Clear a signature from a device.
  
-1.2 - Quickly clear HDD: 
+1.2 - Full purge for usb, ssd, ... it may be long time:
 
-    # wipefs -a <target device>
+    # dd if=/dev/zero of /dev/sdX bs=1M status=progress
 
-1.2 - Full purge, it may be long time:
-
-    # cat /dev/zero > <target device> 
-
-1.2 - Full purge with random data:
+1.3 - Full purge for hdd with random data:
 
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
@@ -49,7 +50,7 @@ If you want encrypted device, choose an hybrid install.
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Whole disk UEFI: (partition 1 (GPT) is only require on legacy UEFI)
+2.1 - Whole disk UEFI:
 
     # gidsk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -57,7 +58,7 @@ If you want encrypted device, choose an hybrid install.
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Hybrid BIOS:
+2.1 - Hybrid BIOS: 1 for GPT and 2 for EXT4 filesystem
 
     # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -66,7 +67,7 @@ If you want encrypted device, choose an hybrid install.
     
     # dont partition ZFS disk.
 
-2.1 - Hybrid UEFI: 
+2.1 - Hybrid UEFI: 1 for GPT and 2 for FAT32 EFI.
 
     # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -75,7 +76,7 @@ If you want encrypted device, choose an hybrid install.
 
     # dont partition ZFS disk.
 
-2.2 - If SSD: add: 1 as ZFS log device: 3G is fine and rest for cache, l2arc.
+2.2 - If SSD: add: 1 for ZFS log device: 3-4G is fine and rest for ZFs cache (l2arc).
 
     # gdisk /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
@@ -83,21 +84,22 @@ If you want encrypted device, choose an hybrid install.
     w
 
 #3 - Format HDD and create Dataset:
-3.1 - Whole disk BIOS and hybrid BIOS: format boot partition 2 with non journaling filesystem ext4.
+3.1 - Whole disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
 
-    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBoot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
-3.1 - Whole disk UEFI and hybrid UEFI: format with FAT32.
+3.1 - Whole disk UEFI and hybrid UEFI: format partition 2 with FAT32.
 
-    # mkfs.vfat -F32 -n efiboot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
-3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.
+3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.  
+<code>cryptsetup --help<code> we tell supported key with maximum size of 8192 Kb. We will create that. (1024 * 8192 - 1 = 8388607)
 
     # mkdir /tmp/usb
     # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part2 /tmp/usb
-    # dd if=/dev/urandom bs=83388607 count=1 | \
+    # dd if=/dev/urandom bs=8388607 count=1 | \
     gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
 3.2b - Look what's the best ciphers, hashes and modes for you:
@@ -107,36 +109,34 @@ If you want encrypted device, choose an hybrid install.
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
 on other computer, serpent-xts lenght 256 or 512 is better.
 
-3.2c - Encrypt Zfs disk or partition with gpg key.
+3.2d - Encrypt Zfs disk or partition with gpg key, u can change value bellow of -h and -b.
 
 With xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c aes-xts-plain64 -h sha512 -l 512 \
+    -c aes-xts-plain64 -h sha512 -b 256 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c aes-xts-plain64 -l 512 \
     luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
-with serpent-xts:
+with serpent-xts-plain64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c serpent-xts-plain64 -h sha512 -l 512 \
+    -c serpent-xts-plain64 -h sha256 -b 512 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c serpent-xts-plain64 -l 512 \
     luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
-LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc.
+LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 
 3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
 
-***Script not work with RAID system***, you must do it manually...
-The faster way, it activate swap with '-s':
+***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
+Faster way, for activate swap '-s' and '-a' (set sector size to 4096, enable this for new disk):
 
-    # format-zfs -s -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
+    # format-zfs -s -a -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
 
 A more complete example can be:
 
@@ -148,20 +148,9 @@ It enable swap 's', size it to '2G' with '-S 2G',
 '-H' will create Home directory (/home/bob),  
 '-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)  
 
-Check format-zfs -h for more example.
+Check format-zfs -h for more example.  
 
-3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size 512k (2^9=512).
-    
-    # zpool create \
-    -o ashift=12 \
-    -O atime=off -O compression=lz4 
-    -O normalization=formD \
-    -O mountpoint=/ -O canmount=off \
-    -O xattr=sa -O acltype=posixacl \
-    -O devices=off -O setuid=off \
-    -R /mnt <pool name> /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
-
-3.3 - ZRAID: (example with 4 disk here)
+3.3 - RAID: (example with 4 disk here)
 
     # zpool create \
     -o ashift=12 \
@@ -183,7 +172,7 @@ Check format-zfs -h for more example.
     log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1
     cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
 
-3.4 - SSD RAIDZ (optional):
+3.4 - SSD RAID (optional):
 
     # zpool add <pool name> \
     log mirror <device-id-1> <device-id-2> \
@@ -231,7 +220,6 @@ For mongodb, actualy, i don't know what is the best...
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
 If you want control gpg signature and sha512 digest, download too:  
-stage3-amd64-hardened+nomultilib-*.tar.bz2.CONTENTS  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
     
@@ -250,50 +238,58 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
-5.3 - Remove stage3:
+5.3 - Remove all files downloaded:
 
     # rm stage3-amd64-hardened*
 
 #6 - Export, import pool.
-Change directory before:
+6.1 - Change directory before:
 
     # cd
+
+6.2 - Non Encrypted device:
+
     # zpool export <pool name>
     # zpool import -d /dev/disk/by-id -R /mnt <pool name>
 
-If no error, u can continious.
+6.2 - Crypted device:  
+You can rename device mapper (zfs_enc before), personally i name it with UUID value) 
+For name it with UUID, create a variable UUID as bellow.
+
+    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
+    # zpool export <pool name>
+    # cryptsetup luksClose /dev/mapper/zfs_enc
+    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
+    luksOpen /dev/disk/by-id/<disk> $UUID
+    # zpool import -R /mnt <pool name>
 
 #7 - Mount boot partition now: 
-7.1 - Whole Disk BIOS:
+7.1 - If used encryption before, umount device:
 
-    # mount /dev/sda2 /mnt/boot
+    # umount /tmp/usb
 
-7.1 - Whole Disk UEFI:
+7.2 - Whole Disk and Hybrid BIOS:
+
+    # mount /dev/disk/by-id/*-part2 /mnt/boot
+
+7.2 - Whole Disk and Hybrid UEFI:
 
     # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/sda2 /mnt/boot/efi
+    # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
 
-7.1 - Hybrid BIOS:
-
-    # umount /tmp/usb (if used for encryption)
-    # mkdir /mnt/mnt/usb
-    # mount /dev/sdX2 /mnt/mnt/usb
-
-7.1 - Hybrid UEFI:
-    
-    # umount /tmp/usb (if used for encryption)
-    # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/sdX2 /mnt/boot/efi
-
-7.2 - Activate normal swap ( unencrypted ):
+7.3 - Activate normal swap ( unencrypted ):
 
     # mkswap /dev/zvol/<pool name>/swap
     # swapon /dev/zvol/<pool name>/swap
 
-7.2 - Encrypted swap will be activate later in chroot or after booting.
+7.3 - Encrypted swap will be activate later in chroot or after booting.
 
-#8 - Clone my repository, configure system and Chroot into:
-8.1 - Clone my config file for minimal system gentoo:
+7.4 - Generate fstab with tool from archlinux )
+
+    # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
+
+#8 - Clone my repository, configure system and Chroot:
+8.1 - Clone my config file for minimal system:
 
     # cd /mnt/root
     # git clone git://github.com/szorfein/Gentoo-ZFS.git
@@ -315,24 +311,21 @@ If no error, u can continious.
     INPUT_DEVICES="" 
 
 List of USE into /usr/portage/profile/use.desc.  
-List of LINGUAS into /usr/portage/profile/desc/linguas.desc.  
-List of L10N into /usr/portage/profile/desc/l10n.desc.  
-List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.  
-List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
-List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
+List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
 
-**CFLAGS**: We configure CFLAGS very soon in chroot, gcc is not present in ISO.  
-**Encrypt**: Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
+**CFLAGS**: We configure CFLAGS after in chroot, step 8.7.
+**Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
 
 8.4 - Chroot, launch my script :)
 
+    # tmux (or screen if you prefer ( highty recommend before chroot ))
     # gentoo-chroot /mnt
 
 8.5 - Update environment:
 
     # source /etc/profile && env-update
 
-8.6 - Update gentoo: (10 min on my netbook...), dont worry about ninjatools and pentoo repository error.
+8.6 - Update packages: (10 min on my netbook...), dont worry about ninjatools and pentoo repository error.
 
     # emerge-webrsync
 
@@ -343,7 +336,7 @@ List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.
     # grep march native.s
     options passed:    -D_GNU_SOURCE native.cc -march=core2 -mmmx -mno-3dnow
  
-Replace core2 with youre values:
+Replace core2 with you result:
 
     # gcc -fverbose-asm -march=core2 march.cc -S
     # sed -i 1,/options\ enabled/d march.s
@@ -356,7 +349,7 @@ Replace core2 with youre values:
     > # -mlong-double-80 -mmmx -mpush-arg -mred-zone -msahf -msse -msse2 -msse3
     ...
 
-Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it.
+Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
 
     # gcc -fverbose-asm -march=core2 -msse4 march.cc -S 
     # sed -i 1,/options\ enabled/d march.s
@@ -381,32 +374,39 @@ Now, in /etc/portage/make.conf:
     CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
     
 If you found the result of CFLAGS, 
-you can send me result with output of command:
-<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
+you can send me this with output of command:
+<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository for futur install or for other peoples.
 
-8.8 - Emerge kernel now before emerge @world.
+8.8 - Emerge kernel now and you favorite editor file before install system.
 
     # emerge -av ">=hardened-sources-4.7"
+    # emerge --oneshot vim
 
-8.9 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
+8.9 - Emerge the first world: 
+Open a new windows with tmux - Ctrl + a + c. 
 
+    # gentoo-chroot /mnt
+    # source /etc/profile && env-update 
     # emerge --ask --update --deep --newuse @world 
 
+And back to previous window - Ctrl + a + p.
+
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
-Until the last command work, we have time for compile the kernel.  
-I do not speak here about option for compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
+During the last command work, we have time for compile the kernel.  
+
+9.1 - General Options: 
+
+**For beginners**: don't enable IDE, WIFI or LUKS if you don't use and don't remove anything if you don't know what is it.
 
     # cd /usr/src/linux
+    # make menuconfig ( save - quit )
     # vim .config
 
     // SATA disk support
     // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
-    CONFIG_SCSI=y
-    CONFIG_BLK_DEV_SD=y
     #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
-    CONFIG_ATA=y
 
-    // OLD IDE support
+    // OLD IDE support 
     // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
     CONFIG_IDE=y
     CONFIG_IDE_GD=y
@@ -415,19 +415,17 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
     CONFIG_IDE_GENERIC=y
 
+    // MICROSD support (driver depend of your computer)
+    CONFIG_MMC=y
+    CONFIG_MMC_BLOCK=y
+    CONFIG_MEMSTICK=y
+
     // CRYPT LUKS
     // REF: https://wiki.gentoo.org/wiki/Dm-crypt
-    CONFIG_MODULES=y
-    CONFIG_MD=y
-    CONFIG_BLK_DEV_DM=y
     CONFIG_DM_CRYPT=y
-    CONFIG_CRYPTO=y
-    CONFIG_CRYPTO=XTS=y
-    CONFIG_CRYPTO_SHA256=y
-    CONFIG_CRYPTO_AES=y
+    CONFIG_CRYPTO_XTS=y
     CONFIG_CRYPTO_AES_X86_64=y
     CONFIG_CRYPTO_USER_API_SKCIPHER=y
-    CONFIG_BLK_DEV_INITRD=y
     CONFIG_CRYPTO_SERPENT=y
     CONFIG_CRYPTO_SHA512=y
 
@@ -436,29 +434,26 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     // REF: https://github.com/zfsonlinux/zfs/issues/1757
     CONFIG_CRYPTO_DEFLATE=y
     CONFIG_ZLIB_DEFLATE=y
-    CONFIG_KALLSYMS=y
     CONFIG_CRYPTO_LZ4=y
     CONFIG_CRYPTO_LZ4HC=y
-    CONFIG_RD_LZ4=y
-    CONFIG_LZ4_DECOMPRESS=y
     CONFIG_LZ4_COMPRESS=y
 
     // NTFS - you will need to install sys-fs/ntfs3g too
     CONFIG_FUSE_FS=y
 
-    // FAT - install sys-fs/dosfstools
-    CONFIG_VFAT_FS=m
+    // FAT - alrealy enable - install sys-fs/dosfstools
 
-    // EXT4 Security flag
-    CONFIG_EXT4_FS_POSIX_ACL=y
-    CONFIG_EXT4_FS_SECURITY=y
+    // EXT4 Security flag - alrealy enable
 
     // SYSTEMD
     // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
+    CONFIG_EXPERT=y
+    CONFIG_EPOLL=y
+    CONFIG_SIGNALFD=y
+    CONFIG_TIMERFD=y
     CONFIG_UEVENT_HELPER_PATH=""
     # CONFIG_FW_LOADER_USER_HELPER=n
     CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
-    CONFIG_EXT4_FS_POSIX_ACL=y
     CONFIG_CFS_BANDWIDTH=y
     CONFIG_SCHED_DEBUG=y
     # CONFIG_RT_GROUP_SCHED=n
@@ -482,15 +477,8 @@ I do not speak here about option for compile specific drivers like wifi card, gr
 
     // WIFI
     // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
-    WIRELESS=y
     CONFIG_NET=y
     #CONFIG_CFG80211_DEFAULT_PS=n 
-    CONFIG_WIRELESS=y
-    CONFIG_CFG80211=y
-    CONFIG_MAC80211=y
-    CONFIG_MAC80211_RC_MINSTREL=y
-    CONFIG_MAC80211_RC_MINSTREL_HT=y
-    CONFIG_MAC80211_LEDS=y
     CONFIG_CFG80211_WEXT=y
     CONFIG_WLAN=y
     <Select the driver for your Wifi network device as Module>
@@ -525,7 +513,12 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     # CONFIG_NFT_REDIR_IPV4 is not set
     CONFIG_NFT_CHAIN_ROUTE_IPV6=m
     CONFIG_NFT_REJECT_IPV6=m
+    CONFIG_NETFILTER_ADVANCED=y
+    CONFIG_NF_NAT_IPV6=m
     CONFIG_NFT_CHAIN_NAT_IPV6=m
+    CONFIG_NFT_MASQ_IPV6=m
+    CONFIG_IP6_NF_TARGET_MASQUERADE=m
+    CONFIG_NF_NAT_MASQUERADE_IPV6=m
     CONFIG_NFT_MASQ_IPV6=m
     # CONFIG_NFT_REDIR_IPV6 is not set
     NF_TABLES_BRIDGE=m
@@ -627,12 +620,27 @@ I do not speak here about option for compile specific drivers like wifi card, gr
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10
 
-When you have finish, (don't missed to enable network card, wifi,  
-video card, sound card, etc) launch a first 'make'.
+9.2 - Graphic Card:
+
+9.2a - nvidia:  
+[Nouveau](https://wiki.gentoo.org/wiki/Nouveau)  
+[nvidia-optimus](https://wiki.gentoo.org/wiki/NVIDIA/Optimus)  
+[Closed-source nvidia](https://wiki.gentoo.org/wiki/NVidia/nvidia-drivers)  
+
+9.2b - amd: (AMD has dropped the support for closed source fglrx)  
+[New GPU](https://wiki.gentoo.org/wiki/Amdgpu)  
+[Radeon](https://wiki.gentoo.org/wiki/Radeon)  
+
+9.2c - Intel:  
+[Intel](https://wiki.gentoo.org/wiki/Intel)  
+
+9.3 - Launch a first Make:
+When you have finish, (don't missed to enable network card, wifi, sound card, etc).  
+Help you with command like <code>lsmod</code> and <code>lspci</code> present in Archiso.
 
     # make
     
-And go to build ZFS, only v6.5.8 !:
+9.3 - Time for build ZFS, work only with v6.5.8:
 
     # env EXTRA_ECONF='--enable-linux-builtin' \
     ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.8.ebuild clean configure
@@ -647,94 +655,118 @@ And go to build ZFS, only v6.5.8 !:
 After this, you just need to edit the kernel (AGAIN ^) for enable  
 CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 
+    # make menuconfig (save && quit)
     # vim .config
     CONFIG_SPL=y
     CONFIG_ZFS=y
 
-    # emerge --oneshot --verbose sys-fs/zfs
+    # emerge --oneshot --verbose =sys-fs/zfs-0.6.5.8
 
-Finally, recompile kernel and install it:
+9.4 - Remake and install kernel:
 
     # make && make modules_install && make install
 
-#10 - Install dracut and grub and create initrd:
-10.1 - Emerge grub, dracut and generate an initrd: 
+9.5 - Install linux-firmware:
 
-    # emerge -av grub dracut
-    # dracut --kernel-image /boot/vmlinuz-4.6.1-hardened --kver 4.6.1-hardened
+    # emerge -av linux-firmware
 
-10.2 - Control parameter for grub:
+9.6 - Initrd with mkinitramfs-ll:
+    
+9.6a - Install my repository:
 
-All install must have:
+    # mkdir /usr/local/ninjatools
+    # emaint sync -r ninjatools 
 
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+9.6b - Emerge mkinitramfs-ll:
+
+    # emerge -av "=mkinitramfs-ll-9999"
+
+9.6c - Install busybox into initramfs:
+
+    # cd /usr/share/mkinitramfs-ll/scripts
+    # ./non-static-busybox.sh
+
+For encrypted, you will need add gnupg too:
+    
+    # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
+
+9.6d - Configure initramfs
+
+Non Encrypted add this:
+    
+    # vim /etc/mkinitramfs.conf 
+    env="${env} root=<pool name> zfs=<UUID>"
 
 If you have an encrypted device:
 
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd rd.luks.key=/key.gpg:UUID=<uuid device for usb or microsd>"
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
 
-10.3 - Whole Disk BIOS:
+**Real example** for encrypted device (if you' are trouble)
 
-    # grub-install --target=i386-pc /dev/sda
-    # grub-mkconfig -o /boot/grub/grub.cfg
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
+    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
 
-10.3 - Hybrid BIOS:
+9.6e - Install initramfs:
 
-    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
-    # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
+Non Encrypted device can generate initrd like it:
 
-10.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
+    # mkinitramfs-ll.sh -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
 
-10.3 - Whole Disk UEFI:
+And encrypted:
 
-    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
-    --bootloader-id=gentoo
-    # grub2-mkconfig -o /boot/grub/grub.cfg
+    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
 
-10.4 - All command must ended by:
+#10 - Fstab:
+10.1 - Whole Disk and Hybrid BIOS:  
+change boot partition argument with this:
 
-    Installation finished. No error reported.
+    # vim /etc/fstab
+    UUID=<UUID boot partition> /boot ext4 defaults,noatime,nodiratime,noauto 0 2
 
-Else boot will fail to boot.
+10.1 - Whole Disk and Hybrid UEFI:
 
-If grub fail with UEFI:  
-create entry manually with efibootmgr:
+    # vim /etc/fstab
+    UUID=<UUID boot partition> /boot/efi vfat noauto 0 1
 
-    # mkdir -p /boot/efi/EFI/GENTOO
-    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
+10.2 - Add memory for compilation if you are more than 4G. (optional):
 
-    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
-    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
+    # vim /etc/fstab
+    tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
 
-If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
-Version of ZFS and SPL is not the same than archlinux.
+    # mount /var/tmp/portage
+    # echo "PORTAGE_TMPDIR="/var/tmp/notmpfs" > /etc/portage/env/notmpfs.conf
+    # mkdir /var/tmp/notmpfs
+    # chown portage:portage /var/tmp/notmpfs 
+    # chmod 775 /var/tmp/notmpfs 
+
+Some apps need to be compiled into HDD, cause acl or size problem:  
+
+    # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
+    # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
+    # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
+
+10.3 - Set up encrypted swap:**Don't do it now, after reboot** (optional)
+    
+    # echo "swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
+    swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
+
+    # systemctl daemon-reload
+    # systemctl start systemd-cryptsetup@swap_enc.service
+    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
+    # swapon -av
+
+10.4 - Limit size from /tmp created by systemd, default will reserved all RAM / 2:
+    
+    tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
 #11 - Configure locale and system:
-11.1 - Install your favorite editor file: (optional)
-
-    # emerge --oneshot vim
-
-11.2 - Needed by systemd:
+11.1 - Needed by systemd:
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-11.3 - Enable emerge-webrsync verification with gpg:
-
-    # emerge --ask app-crypt/gentoo-keys
-
-    # vim /etc/portage/make.conf (uncomment line)
-    FEATURES="webrsync-gpg"
-    PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
-
-    # emerge --ask app-crypt/gnupg
-    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
-    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --edit-key 0xDB6B8C1F96D8BF6D trust
-    gpg > 4
-    gpg > quit
-
-11.4 - Locale:
+11.2 - Locale:
 
 List of timezone into /usr/share/zoneinfo/
 
@@ -746,52 +778,24 @@ List of timezone into /usr/share/zoneinfo/
 
     # locale-gen
 
-    # localectl list-locales (find locale)
-    # localectl set-locale LANG=fr_FR.UTF-8
+    echo "LANG=fr_FR.UTF-8" > /etc/locale.conf
     # env-update && source /etc/profile
     # locale
     
-    # localectl list-keymaps (find you keymaps)
-    # localectl set-keymap --no-convert fr-latin9
-    # localectl list-x11-keymap-layouts (find X keymaps)
-    # localectl set-x11-keymap fr
-    
-Console font are located in /usr/share/consolefonts:
+Console font are located in /usr/share/consolefonts:  
+Edit vconsole.conf.
 
-    # setfont lat2-16 -m 8859-2 (en)
-    # setfont lat9u-16 -m 8859-15 (fr)
-    # showconsolefont
-
-And fix it in vconsole.conf.
-
-    # vim /etc/vconsole.conf
+    # vim /etc/vconsole.conf (for fr keyboard)
     FONT=lat9u-16
     FONT_MAP=8859-15
     KEYMAP=fr-latin9
 
-11.5 - Add 2 new overlay repository (optional):
-
-    # mkdir /usr/local/ninjatools
-    # mkdir /usr/local/pentoo 
-    # emaint sync -r Ninja-Tools
-    # emaint sync -r pentoo
-    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
-    /etc/portage/package.accept_keywords/
-
-11.6 - Systemd:
+11.3 - Systemd:
 
     # vim /etc/systemd/journald.conf
     SystemMaxUse=50M
 
-11.7 - Non-Root X, add video card into /etc/portage/package.accept_keyword/system.
-
-    # vim /etc/portage/package.accept_keywords/system
-    x11-drivers/xf86-video-nouveau
-    x11-drivers/xf86-video-intel
-
-    # emerge -uDNav xorg-server
-
-11.7 - Hostname: be extremely creatif here, so i choose dojoninja.
+11.4 - Hostname: be extremely creatif here, so i choose dojoninja.
 
     # echo dojoninja > /etc/hostname
     # vim /etc/hosts
@@ -802,7 +806,7 @@ if you don't have a real domain name:
     # vim /etc/issue
     This is \n (\s \m \r) \t
 
-11.8 - Network:
+11.5 - Network:
 
     # emerge -av netctl
 
@@ -837,7 +841,42 @@ Example with wifi:
 
     # netctl enable wifi
 
-11.9 - Sudo:
+If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
+
+11.6 - This section is purely optionnal ! just a lot of tips.
+
+**Multimedia flag**
+
+If you use Xorg, add some global into USE flag from make.conf:
+    
+    # vim /etc/portage/make.conf
+    USE="X systemd udev infinality"
+
+**Preserved lib** 
+
+If emerge complain about preserved lib like bellow, Emerge gentoolkit
+
+    !!! existing preserved libs:
+    >>> package: dev-lang/python-3.4.5
+     *  - /usr/lib64/libpython3.4.so.1.0
+     *     used by /usr/lib64/python3.4/site/..............
+    
+install revdep-rebuild and rebuild library:
+
+    # emerge -av gentoolkit
+    # revdep-rebuild --library /usr/lib64/libpython3.4.so.1.0
+
+**Non-Root X:** 
+
+Add video card into /etc/portage/package.accept_keyword/system.
+
+    # vim /etc/portage/package.accept_keywords/system
+    x11-drivers/xf86-video-nouveau
+    x11-drivers/xf86-video-intel
+
+    # emerge -uDNav xorg-server
+
+**Sudo**:
 
     # emerge -av sudo
     # vim /etc/sudoers
@@ -846,66 +885,80 @@ Example with wifi:
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-#12 - Fstab:
-12.1 - Whole Disk BIOS:
+**Emerge and verification with gpg**
 
-    # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
-    # vim /etc/fstab
-    UUID="<place UUID of /boot>" /boot ext4 default,noatime,nodiratime 0 2
+    # emerge --ask app-crypt/gentoo-keys
 
-12.1 - Whole Disk UEFI:
+    # vim /etc/portage/make.conf (uncomment line)
+    FEATURES="webrsync-gpg"
+    PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
 
-    # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
-    # vim /etc/fstab
-    UUID="F32C-95A8" /boot/efi vfat noauto 0 1
+    # emerge --ask app-crypt/gnupg
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
+    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --edit-key 0xDB6B8C1F96D8BF6D trust
+    gpg > 4
+    gpg > quit
 
-12.1 - Hybrid BIOS:
+**Add 1 nice repository if you {need,want} security tools or remove it**
 
-    UUID="" /mnt/usb ext4 default,noatime,nodiratime,noauto 0 0
+ADD:
 
-12.1 - Hybrid UEFI:
+    # mkdir /usr/local/pentoo 
+    # emaint sync -r pentoo
+    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
+    /etc/portage/package.accept_keywords/
 
-    UUID="" /boot/efi vfat noauto 0 0
+REMOVE:
 
-12.2 - Add memory for compilation for more than 4G. (optional):
+    # rm /etc/portage/repos.conf/pentoo.conf
 
-    # vim /etc/fstab
-    tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
+#12 - Install grub:
+12.1 - Emerge grub:
 
-    # mount /var/tmp/portage
-    # echo "PORTAGE_TMPDIR="/var/tmp/notmpfs" > /etc/portage/env/notmpfs.conf
-    # mkdir /var/tmp/notmpfs
-    # chown portage:portage /var/tmp/notmpfs 
-    # chmod 775 /var/tmp/notmpfs 
+    # emerge -av grub
 
-Some apps need to be compiled into HDD, cause xattr or size problem:  
+12.2 - Control parameter for grub and /etc/mkinitramfs.conf:
 
-    # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
-    # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
-    # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
+All install must have:
 
-12.3 - Set up encrypted swap: (optional)
-    
-    # echo swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
-    swap,cipher=aes-xts-plain64:sha256,size=256 >> /etc/crypttab
+    # vim /etc/default/grub
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
 
-    # systemctl daemon-reload
-    # systemctl start systemd-cryptsetup@swap_enc.service
-    # systemctl enable systemd-cryptsetup@swap_enc.service
+12.3 - Whole Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
 
-    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
+    # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+    # grub-mkconfig -o /boot/grub/grub.cfg
 
-12.4 - Limit /tmp size into fstab:
-    
-    tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
+12.3 - Whole disk and Hybrid UEFI (normally alrealy mount into /boot/efi):
 
+    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    --bootloader-id=gentoo
+    # grub2-mkconfig -o /boot/grub/grub.cfg
+
+12.4 - All command must ended by:
+
+    Installation finished. No error reported.
+
+Else boot will fail.
+
+If grub fail with UEFI:  
+create entry manually with efibootmgr:
+
+    # mkdir -p /boot/efi/EFI/GENTOO
+    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
+
+    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
+    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
+
+If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
+Version of ZFS and SPL is not the same than from archiso.
 
 #13 - Create group, user:
 13.1 - Define group and create new user:
 
     # groupadd -g 666 procr
-    # groupadd input
     # useradd -m -G users,wheel,audio,video -s /bin/zsh user
+    # chown -R <user>:<user> /home/<user>
     # gpasswd -a root procr
     # gpasswd -a portage wheel
 
@@ -914,27 +967,25 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
     # passwd root
     # passwd user
 
-#14 - Exit chroot, umount filesystems, export pool and reboot:
+## Step-14 - Exit chroot, umount filesystems, export pool and reboot:
 
     # exit
-    # cd 
     # swapoff -v /dev/mapper/zvol/swap
-    # umount -lv /mnt/gentoo/dev{/shm,/pts,}
-    # umount -lv /mnt/gentoo{/proc,/sys,}
+    # umount -lv /mnt/dev{/shm,/pts,}
+    # umount -lv /mnt{/proc,/sys,}
     # zfs umount -a
-    # umount -l /mnt/
     # zpool export <pool name>
-    # cryptsetup luksClose zfs_enc
+    # cryptsetup luksClose /dev/mapper/zfs_enc
     # systemctl poweroff
 
-If zfs failt to export, reboot will fail.
-You must reboot on usb key and follow step 6, export <poolname> and reboot.
+If zpool fail to export cause it's 'busy', reboot <code># systemctl reboot</code>
 
 **REFERENCES use for this wiki:**  
-https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
-https://github.com/zfsonlinux/zfs/wiki/faq
+https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation  
+https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
+https://github.com/zfsonlinux/zfs/wiki/faq  
 https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
-https://archlinux.org/
+https://archlinux.org/  
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
-https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/
-https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key
+https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/  
+and many more...
