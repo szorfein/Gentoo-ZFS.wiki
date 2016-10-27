@@ -1,5 +1,9 @@
+# Currently - encryption not work with dracut and gpg - i test other initramfs tools for now. don't follow any encryption part ! 
+
+Non encrypted system work fine.
+
 #0 - Initialize work station.
-0.1 - Change default keyboard for non-english. 
+0.1 - Change default keyboard for non-english.  
 
     # loadkeys fr-latin9
 
@@ -19,19 +23,17 @@ Or manually with ip tools:
     # wifi-menu
 
 #1 - Clear old data.
-1.1 - For old ZFS:
+1.1 - Quickly reset a device:
 
-    # zpool destroy <name pool>
+    # zpool destroy <name pool>         # Remove older zpool
+    # sgdisk -Z /dev/disk/by-id/<disk>  # clear older GPT MBR.
+    # wipefs -a /dev/disk/by-id/<disk>  # Clear a signature from a device.
  
-1.2 - Quickly clear HDD: 
-
-    # wipefs -a <target device>
-
-1.2 - Full purge, it may be long time:
+1.2 - Full purge for usb, ssd, ... it may be long time:
 
     # cat /dev/zero > <target device> 
 
-1.2 - Full purge with random data:
+1.3 - Full purge for hdd with random data:
 
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
@@ -93,11 +95,12 @@ If you want encrypted device, choose an hybrid install.
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
-3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.
+3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.  
+<code>cryptsetup --help<code> we tell supported key with maximum size of 8192 Kb. We will create that. (1024 * 8192 - 1 = 8388607)
 
     # mkdir /tmp/usb
     # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part2 /tmp/usb
-    # dd if=/dev/urandom bs=83388607 count=1 | \
+    # dd if=/dev/urandom bs=8388607 count=1 | \
     gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
 3.2b - Look what's the best ciphers, hashes and modes for you:
@@ -106,11 +109,6 @@ If you want encrypted device, choose an hybrid install.
 
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
 on other computer, serpent-xts lenght 256 or 512 is better.
-
-3.2c - Dracut will search a device encrypted name luks-$UUID at boot, you  
-must name device like that, i recommand do create a variable.
-
-    UUID=luks-$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
 
 3.2d - Encrypt Zfs disk or partition with gpg key.
 
@@ -121,18 +119,18 @@ With xts-plain-64:
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A $UUID
+    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
-with serpent-xts:
+with serpent-xts-plain64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c serpent-xts-plain64 -h sha512 \
+    -c serpent-xts-plain64 -h sha256 -b 512 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A $UUID
+    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
 
-LuksOpen will create an ZFS encrypt into /dev/mapper/$UUID
+LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 
 3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
 
@@ -143,7 +141,7 @@ The faster way, it activate swap with '-s':
 
 A more complete example can be:
 
-    # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/$UUID
+    # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
 It enable swap 's', size it to '2G' with '-S 2G',  
 '-a' enable Advanced format disk with  
@@ -151,7 +149,7 @@ It enable swap 's', size it to '2G' with '-S 2G',
 '-H' will create Home directory (/home/bob),  
 '-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)  
 
-Check format-zfs -h for more example.
+Check format-zfs -h for more example.  
 
 3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size 512k (2^9=512).
     
@@ -234,7 +232,6 @@ For mongodb, actualy, i don't know what is the best...
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
 If you want control gpg signature and sha512 digest, download too:  
-stage3-amd64-hardened+nomultilib-*.tar.bz2.CONTENTS  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
     
@@ -253,18 +250,32 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
-5.3 - Remove stage3:
+5.3 - Remove all files downloaded:
 
     # rm stage3-amd64-hardened*
 
 #6 - Export, import pool.
-Change directory before:
+6.1 - Change directory before:
 
     # cd
+
+6.2 - Non Encrypted device:
+
     # zpool export <pool name>
     # zpool import -d /dev/disk/by-id -R /mnt <pool name>
 
-If no error, u can continious.
+6.2 - Crypted device:  
+Dracut will search a encrypted device name luks-$UUID at boot, you  
+must name device like that, i recommand do create a variable.
+
+    # UUID=luks-$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
+    # zpool export <pool name>
+    # cryptsetup luksClose /dev/mapper/zfs_enc
+    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
+    luksOpen /dev/disk/by-id/<disk> $UUID
+    # zpool import -R /mnt <pool name>
+
+6.3 - If no error, u can continious.
 
 #7 - Mount boot partition now: 
 7.1 - Whole Disk BIOS:
@@ -279,8 +290,8 @@ If no error, u can continious.
 7.1 - Hybrid BIOS:
 
     # umount /tmp/usb (if used for encryption)
-    # mkdir /mnt/mnt/usb
-    # mount /dev/sdX2 /mnt/mnt/usb
+    # mkdir /mnt/boot/usb
+    # mount /dev/sdX2 /mnt/boot/usb
 
 7.1 - Hybrid UEFI:
     
@@ -301,10 +312,11 @@ If no error, u can continious.
     # cd /mnt/root
     # git clone git://github.com/szorfein/Gentoo-ZFS.git
 
-8.2 - Copy files:
+8.2 - Copy files and generate an fstab:
 
     # cp -L /etc/resolv.conf /mnt/etc/
     # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/etc/* /mnt/etc
+    # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
 
 8.3 - Control some variable from /mnt/etc/portage/make.conf:
 
@@ -324,11 +336,12 @@ List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.
 List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
 List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
 
-**CFLAGS**: We configure CFLAGS very soon in chroot, gcc is not present in ISO.  
-**Encrypt**: Crypt system need to add use flag "cryptsetup" with "urandom" from make.conf, alrealy present, just uncomment it.
+**CFLAGS**: We configure CFLAGS soon in chroot, gcc is not present in ISO.  
+**Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it.
 
 8.4 - Chroot, launch my script :)
 
+    # tmux or screen ( highty recommanded but optionnal )
     # gentoo-chroot /mnt
 
 8.5 - Update environment:
@@ -387,12 +400,14 @@ If you found the result of CFLAGS,
 you can send me result with output of command:
 <code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
 
-8.8 - Emerge kernel now before emerge @world and prefered editor file.
+8.8 - Emerge kernel now before emerge @world and favorite editor file.
 
     # emerge -av ">=hardened-sources-4.7"
     # emerge --oneshot vim
 
 8.9 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
+
+For tmux (Ctrl + A + C), gentoo-chroot /mnt, source /etc/profile && env-update 
 
     # emerge --ask --update --deep --newuse @world 
 
@@ -401,6 +416,8 @@ During the last command work, we have time for compile the kernel.
 I do not speak here about how compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
 
 9.1 - General Options:
+
+For tmux - switch to 1st window (Ctrl + A + N).
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
@@ -629,9 +646,9 @@ I do not speak here about how compile specific drivers like wifi card, graphic c
 9.2c - Intel:  
 [Intel](https://wiki.gentoo.org/wiki/Intel)  
 
-9.3 - Launch Make:
-When you have finish, (don't missed to enable network card, wifi,  
-sound card, etc) launch a first 'make'.
+9.3 - Launch a first Make:
+When you have finish, (don't missed to enable network card, wifi, sound card, etc).  
+Help you with command like <code>lsmod</code> and <code>lspci</code> present in Archiso.
 
     # make
     
@@ -668,30 +685,41 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 9.6 - Generate an initrd with dracut:
 
     # emerge -av dracut
+
+Non Encrypted device can generate initrd now:
+
+    # dracut --kernel-image /boot/vmlinuz-4.7.10-hardened --kver 4.7.10-hardened
+
+Else, install gnupg and control /etc/dracut.conf (alrealy present, just uncomment lines):
+    
+    # emerge -av app-crypt/gnupg
+    # vim /etc/dracut.conf
+    hostonly="yes"
+    dracutmodules+="bash kernel-modules rootfs-block udev-rules base fs-lib shutdown"
+    add_dracutmodules+="crypt crypt-gpg zfs"
+    filesystems+="zfs ext4 vfat"
+
+And generate initrd.
+    
     # dracut --kernel-image /boot/vmlinuz-4.7.10-hardened --kver 4.7.10-hardened
 
 #10 - Fstab:
-10.1 - Whole Disk BIOS:
+10.1 - Whole Disk BIOS:  
+change argument with this:
 
-    # blkid | grep BIOS | awk '{print $3}' >> /etc/fstab
     # vim /etc/fstab
-    UUID="<place UUID of /boot>" /boot ext4 defaults,noatime,nodiratime,noauto 0 2
-
-10.1 - Whole Disk UEFI:
-
-    # blkid | grep EFI | awk '{print $3}' >> /etc/fstab
-    # vim /etc/fstab
-    UUID="F32C-95A8" /boot/efi vfat noauto 0 1
+    UUID=<UUID boot partition> /boot ext4 defaults,noatime,nodiratime,noauto 0 2
 
 10.1 - Hybrid BIOS:
 
-    UUID="" /mnt/usb ext4 defaults,noatime,nodiratime,noauto 0 0
+    UUID=<UUID boot partition> /mnt/usb ext4 defaults,noatime,nodiratime,noauto 0 0
 
-10.1 - Hybrid UEFI:
+10.1 - Whole Disk and Hybrid UEFI:
 
-    UUID="" /boot/efi vfat noauto 0 0
+    # vim /etc/fstab
+    UUID=<UUID boot partition> /boot/efi vfat noauto 0 1
 
-10.2 - Add memory for compilation for more than 4G. (optional):
+10.2 - Add memory for compilation if you are more than 4G. (optional):
 
     # vim /etc/fstab
     tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
@@ -719,7 +747,7 @@ Some apps need to be compiled into HDD, cause xattr or size problem:
 
     # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
 
-10.4 - Limit /tmp size into fstab:
+10.4 - Limit size from /tmp created by systemd, default will reserved all RAM / 2:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
@@ -803,12 +831,34 @@ Example with wifi:
 
     # netctl enable wifi
 
-Emerge gentoolkit
+If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
 
-    # revdep-rebuild sys-libs/ncurses-6.0-r1
+11.6 - This section is purely optionnal ! just a lot of tips.
 
-??? DROP HERE ???
-11.4 - Non-Root X, add video card into /etc/portage/package.accept_keyword/system.
+**Multimedia flag**
+
+If you use Xorg, add some global use flag in make.conf like:
+    
+    # vim /etc/portage/make.conf
+    USE="X systemd udev infinality"
+
+**Preserved lib** 
+
+If emerge complain about preserved lib like bellow, Emerge gentoolkit
+
+    !!! existing preserved libs:
+    >>> package: dev-lang/python-3.4.5
+     *  - /usr/lib64/libpython3.4.so.1.0
+     *     used by /usr/lib64/python3.4/site/..............
+    
+install revdep-rebuild and rebuild library:
+
+    # emerge -av gentoolkit
+    # revdep-rebuild --library /usr/lib64/libpython3.4.so.1.0
+
+**Non-Root X:** 
+
+Add video card into /etc/portage/package.accept_keyword/system.
 
     # vim /etc/portage/package.accept_keywords/system
     x11-drivers/xf86-video-nouveau
@@ -816,7 +866,7 @@ Emerge gentoolkit
 
     # emerge -uDNav xorg-server
 
-11.9 - Sudo:
+**Sudo**:
 
     # emerge -av sudo
     # vim /etc/sudoers
@@ -825,7 +875,7 @@ Emerge gentoolkit
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-11.3 - Enable emerge-webrsync verification with gpg:
+**Emerge with gpg**
 
     # emerge --ask app-crypt/gentoo-keys
 
@@ -839,7 +889,7 @@ Emerge gentoolkit
     gpg > 4
     gpg > quit
 
-11.5 - Add 2 new overlay repository (optional):
+**Add 2 nice repository (overlay)**
 
     # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
@@ -847,8 +897,6 @@ Emerge gentoolkit
     # emaint sync -r pentoo
     # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
     /etc/portage/package.accept_keywords/
-
-??? DROP HERE ???
 
 #12 - Install grub:
 12.1 - Emerge grub:
@@ -874,8 +922,8 @@ If you have an encrypted device:
 
 12.3 - Hybrid BIOS:
 
-    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb/boot /dev/sdy
-    # grub-mkconfig -o /mnt/usb/boot/grub/grub.cfg
+    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb /dev/sdy
+    # grub-mkconfig -o /mnt/usb/grub/grub.cfg
 
 12.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
 
@@ -901,14 +949,14 @@ create entry manually with efibootmgr:
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
 
 If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
-Version of ZFS and SPL is not the same than archlinux.
+Version of ZFS and SPL is not the same than from archiso.
 
 #13 - Create group, user:
 13.1 - Define group and create new user:
 
     # groupadd -g 666 procr
-    # chown -R <user>:<user> /home/<user>
     # useradd -m -G users,wheel,audio,video -s /bin/zsh user
+    # chown -R <user>:<user> /home/<user>
     # gpasswd -a root procr
     # gpasswd -a portage wheel
 
@@ -920,17 +968,15 @@ Version of ZFS and SPL is not the same than archlinux.
 #14 - Exit chroot, umount filesystems, export pool and reboot:
 
     # exit
-    # cd 
     # swapoff -v /dev/mapper/zvol/swap
-    # umount -lv /mnt/gentoo/dev{/shm,/pts,}
-    # umount -lv /mnt/gentoo{/proc,/sys,}
+    # umount -lv /mnt/dev{/shm,/pts,}
+    # umount -lv /mnt{/proc,/sys,}
     # zfs umount -a
-    # umount -l /mnt/
     # zpool export <pool name>
     # cryptsetup luksClose zfs_enc
     # systemctl poweroff
 
-If zfs failt to export, reboot will fail.
+If zpool fail to export cause it's 'busy', boot on new system will fail !
 You must reboot on usb key and follow step 6, export <poolname> and reboot.
 
 **REFERENCES use for this wiki:**  
