@@ -1,7 +1,3 @@
-# Currently - encryption not work with dracut and gpg - i test other initramfs tools for now. don't follow any encryption part ! 
-
-Non encrypted system work fine.
-
 #0 - Initialize work station.
 0.1 - Change default keyboard for non-english.  
 
@@ -31,7 +27,7 @@ Or manually with ip tools:
  
 1.2 - Full purge for usb, ssd, ... it may be long time:
 
-    # cat /dev/zero > <target device> 
+    # dd if=/dev/zero of /dev/sdX bs=1M status=progress
 
 1.3 - Full purge for hdd with random data:
 
@@ -51,7 +47,7 @@ If you want encrypted device, choose an hybrid install.
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Whole disk UEFI: (partition 1 (GPT) is only require on legacy UEFI)
+2.1 - Whole disk UEFI:
 
     # gidsk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -59,7 +55,7 @@ If you want encrypted device, choose an hybrid install.
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Hybrid BIOS:
+2.1 - Hybrid BIOS: 1 for GPT and 2 for EXT4 filesystem
 
     # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -68,7 +64,7 @@ If you want encrypted device, choose an hybrid install.
     
     # dont partition ZFS disk.
 
-2.1 - Hybrid UEFI: 
+2.1 - Hybrid UEFI: 1 for GPT and 2 for FAT32 EFI.
 
     # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
@@ -77,7 +73,7 @@ If you want encrypted device, choose an hybrid install.
 
     # dont partition ZFS disk.
 
-2.2 - If SSD: add: 1 as ZFS log device: 3G is fine and rest for cache, l2arc.
+2.2 - If SSD: add: 1 for ZFS log device: 3-4G is fine and rest for ZFs cache (l2arc).
 
     # gdisk /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
@@ -85,13 +81,13 @@ If you want encrypted device, choose an hybrid install.
     w
 
 #3 - Format HDD and create Dataset:
-3.1 - Whole disk BIOS and hybrid BIOS: format boot partition 2 with non journaling filesystem ext4.
+3.1 - Whole disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
 
-    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBoot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
-3.1 - Whole disk UEFI and hybrid UEFI: format with FAT32.
+3.1 - Whole disk UEFI and hybrid UEFI: format partition 2 with FAT32.
 
-    # mkfs.vfat -F32 -n efiboot /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
@@ -110,12 +106,12 @@ If you want encrypted device, choose an hybrid install.
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
 on other computer, serpent-xts lenght 256 or 512 is better.
 
-3.2d - Encrypt Zfs disk or partition with gpg key.
+3.2d - Encrypt Zfs disk or partition with gpg key, u can change value bellow of -h and -b.
 
 With xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c aes-xts-plain64 -h sha512 \
+    -c aes-xts-plain64 -h sha512 -b 256 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
@@ -134,7 +130,7 @@ LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 
 3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
 
-***Script not work with RAID system***, you must do it manually...
+***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
 The faster way, it activate swap with '-s':
 
     # format-zfs -s -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
@@ -151,7 +147,7 @@ It enable swap 's', size it to '2G' with '-S 2G',
 
 Check format-zfs -h for more example.  
 
-3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size 512k (2^9=512).
+3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size of 512k (2^9=512).
     
     # zpool create \
     -o ashift=12 \
@@ -265,58 +261,51 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
     # zpool import -d /dev/disk/by-id -R /mnt <pool name>
 
 6.2 - Crypted device:  
-Dracut will search a encrypted device name luks-$UUID at boot, you  
-must name device like that, i recommand do create a variable.
+You can rename device mapper (zfs_enc before), personally i name it with UUID value) 
+For name it with UUID, create a variable UUID as bellow.
 
-    # UUID=luks-$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
+    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
     # zpool export <pool name>
     # cryptsetup luksClose /dev/mapper/zfs_enc
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
     luksOpen /dev/disk/by-id/<disk> $UUID
     # zpool import -R /mnt <pool name>
 
-6.3 - If no error, u can continious.
-
 #7 - Mount boot partition now: 
-7.1 - Whole Disk BIOS:
+7.1 - If used encryption before, umount device:
 
-    # mount /dev/sda2 /mnt/boot
+    # umount /tmp/usb
 
-7.1 - Whole Disk UEFI:
+7.2 - Whole Disk and Hybrid BIOS:
+
+    # mount /dev/disk/by-id/*-part2 /mnt/boot
+
+7.2 - Whole Disk and Hybrid UEFI:
 
     # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/sda2 /mnt/boot/efi
+    # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
 
-7.1 - Hybrid BIOS:
-
-    # umount /tmp/usb (if used for encryption)
-    # mkdir /mnt/boot/usb
-    # mount /dev/sdX2 /mnt/boot/usb
-
-7.1 - Hybrid UEFI:
-    
-    # umount /tmp/usb (if used for encryption)
-    # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/sdX2 /mnt/boot/efi
-
-7.2 - Activate normal swap ( unencrypted ):
+7.3 - Activate normal swap ( unencrypted ):
 
     # mkswap /dev/zvol/<pool name>/swap
     # swapon /dev/zvol/<pool name>/swap
 
-7.2 - Encrypted swap will be activate later in chroot or after booting.
+7.3 - Encrypted swap will be activate later in chroot or after booting.
 
-#8 - Clone my repository, configure system and Chroot into:
-8.1 - Clone my config file for minimal system gentoo:
+7.4 - Generate fstab with tool from archlinux )
+
+    # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
+
+#8 - Clone my repository, configure system and Chroot:
+8.1 - Clone my config file for minimal system:
 
     # cd /mnt/root
     # git clone git://github.com/szorfein/Gentoo-ZFS.git
 
-8.2 - Copy files and generate an fstab:
+8.2 - Copy files:
 
     # cp -L /etc/resolv.conf /mnt/etc/
     # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/etc/* /mnt/etc
-    # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
 
 8.3 - Control some variable from /mnt/etc/portage/make.conf:
 
@@ -337,18 +326,18 @@ List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.
 List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
 
 **CFLAGS**: We configure CFLAGS soon in chroot, gcc is not present in ISO.  
-**Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it.
+**Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
 
 8.4 - Chroot, launch my script :)
 
-    # tmux or screen ( highty recommanded but optionnal )
+    # tmux or screen ( highty recommend before chroot )
     # gentoo-chroot /mnt
 
 8.5 - Update environment:
 
     # source /etc/profile && env-update
 
-8.6 - Update gentoo: (10 min on my netbook...), dont worry about ninjatools and pentoo repository error.
+8.6 - Update packages: (10 min on my netbook...), dont worry about ninjatools and pentoo repository error.
 
     # emerge-webrsync
 
@@ -372,7 +361,7 @@ Replace core2 with youre values:
     > # -mlong-double-80 -mmmx -mpush-arg -mred-zone -msahf -msse -msse2 -msse3
     ...
 
-Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it.
+Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
 
     # gcc -fverbose-asm -march=core2 -msse4 march.cc -S 
     # sed -i 1,/options\ enabled/d march.s
@@ -405,19 +394,21 @@ you can send me result with output of command:
     # emerge -av ">=hardened-sources-4.7"
     # emerge --oneshot vim
 
-8.9 - Emerge the first world: (more than 1 hour on netbook for compile 128 packages :))
+8.9 - Emerge the first world: 
+Open a new windows with tmux - Ctrl + a + c, 
 
-For tmux (Ctrl + A + C), gentoo-chroot /mnt, source /etc/profile && env-update 
-
+    # gentoo-chroot /mnt
+    # source /etc/profile && env-update 
     # emerge --ask --update --deep --newuse @world 
+
+And back to previous window - Ctrl + a + p.
 
 #9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 During the last command work, we have time for compile the kernel.  
-I do not speak here about how compile specific drivers like wifi card, graphic card, etc... Look on gentoo wiki for know how activate it !
 
-9.1 - General Options:
+9.1 - General Options: 
 
-For tmux - switch to 1st window (Ctrl + A + N).
+**For beginners**: don't enable IDE, WIFI or LUKS if you don't use and don't remove anything if you don't know what is it.
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
@@ -427,7 +418,7 @@ For tmux - switch to 1st window (Ctrl + A + N).
     // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
     #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
 
-    // OLD IDE support
+    // OLD IDE support 
     // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
     CONFIG_IDE=y
     CONFIG_IDE_GD=y
@@ -463,6 +454,10 @@ For tmux - switch to 1st window (Ctrl + A + N).
 
     // SYSTEMD
     // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
+    CONFIG_EXPERT=y
+    CONFIG_EPOLL=y
+    CONFIG_SIGNALFD=y
+    CONFIG_TIMERFD=y
     CONFIG_UEVENT_HELPER_PATH=""
     # CONFIG_FW_LOADER_USER_HELPER=n
     CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
@@ -682,37 +677,37 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 
     # emerge -av linux-firmware
 
-9.6 - Generate an initrd with dracut:
+9.6 - Initrd with mkinitramfs-ll:
 
-    # emerge -av dracut
+9.6a - Emerge it:
 
-Non Encrypted device can generate initrd now:
+    # emerge -av mkinitramfs-ll-9999
 
-    # dracut --kernel-image /boot/vmlinuz-4.7.10-hardened --kver 4.7.10-hardened
+9.6b - Install busybox into initramfs:
 
-Else, install gnupg and control /etc/dracut.conf (alrealy present, just uncomment lines):
+    # cd /usr/share/mkinitramfs-ll/scripts
+    # ./non-static-busybox.sh
+
+For encrypted, you will need add gnupg too:
     
-    # emerge -av app-crypt/gnupg
-    # vim /etc/dracut.conf
-    hostonly="yes"
-    dracutmodules+="bash kernel-modules rootfs-block udev-rules base fs-lib shutdown"
-    add_dracutmodules+="crypt crypt-gpg zfs"
-    filesystems+="zfs ext4 vfat"
+    # ./gnupg.sh
 
-And generate initrd.
-    
-    # dracut --kernel-image /boot/vmlinuz-4.7.10-hardened --kver 4.7.10-hardened
+9.6c - Install initramfs:
+
+Non Encrypted device can generate initrd like it:
+
+    # mkinitramfs-ll.sh -k 4.7.10-hardened --hook zfs --grub --compressor=none --keymap=fr-latin9
+
+And encrypted:
+
+    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook zfs --grub --compressor=none --keymap=fr-latin9
 
 #10 - Fstab:
-10.1 - Whole Disk BIOS:  
-change argument with this:
+10.1 - Whole Disk and Hybrid BIOS:  
+change boot partition argument with this:
 
     # vim /etc/fstab
     UUID=<UUID boot partition> /boot ext4 defaults,noatime,nodiratime,noauto 0 2
-
-10.1 - Hybrid BIOS:
-
-    UUID=<UUID boot partition> /mnt/usb ext4 defaults,noatime,nodiratime,noauto 0 0
 
 10.1 - Whole Disk and Hybrid UEFI:
 
@@ -730,22 +725,23 @@ change argument with this:
     # chown portage:portage /var/tmp/notmpfs 
     # chmod 775 /var/tmp/notmpfs 
 
-Some apps need to be compiled into HDD, cause xattr or size problem:  
+Some apps need to be compiled into HDD, cause acl or size problem:  
 
     # echo "sys-apps/systemd notmpfs.conf" >> /etc/portage/package.env
     # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
-10.3 - Set up encrypted swap: (optional)
+10.3 - Set up encrypted swap:**Don't do it now, after reboot** (optional)
     
     # echo "swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
     swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
+    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
+
+**3 commands bellow work only after reboot on new system:**
 
     # systemctl daemon-reload
     # systemctl start systemd-cryptsetup@swap_enc.service
     # systemctl enable systemd-cryptsetup@swap_enc.service
-
-    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
 
 10.4 - Limit size from /tmp created by systemd, default will reserved all RAM / 2:
     
@@ -775,7 +771,7 @@ List of timezone into /usr/share/zoneinfo/
 Console font are located in /usr/share/consolefonts:  
 Edit vconsole.conf.
 
-    # vim /etc/vconsole.conf
+    # vim /etc/vconsole.conf (for fr keyboard)
     FONT=lat9u-16
     FONT_MAP=8859-15
     KEYMAP=fr-latin9
@@ -837,7 +833,7 @@ If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
 
 **Multimedia flag**
 
-If you use Xorg, add some global use flag in make.conf like:
+If you use Xorg, add some global into USE flag from make.conf:
     
     # vim /etc/portage/make.conf
     USE="X systemd udev infinality"
@@ -875,7 +871,7 @@ Add video card into /etc/portage/package.accept_keyword/system.
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-**Emerge with gpg**
+**Emerge and verification with gpg**
 
     # emerge --ask app-crypt/gentoo-keys
 
@@ -889,7 +885,9 @@ Add video card into /etc/portage/package.accept_keyword/system.
     gpg > 4
     gpg > quit
 
-**Add 2 nice repository (overlay)**
+**Add 2 nice repository (overlay) or remove it**
+
+ADD:
 
     # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
@@ -897,6 +895,11 @@ Add video card into /etc/portage/package.accept_keyword/system.
     # emaint sync -r pentoo
     # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
     /etc/portage/package.accept_keywords/
+
+REMOVE:
+
+    # rm /etc/portage/repos.conf/pentoo.conf
+    # rm /etc/portage/repos.conf/ninjatools.conf
 
 #12 - Install grub:
 12.1 - Emerge grub:
@@ -908,26 +911,23 @@ Add video card into /etc/portage/package.accept_keyword/system.
 All install must have:
 
     # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd root=<pool name> zfs=<UUID>"
 
 If you have an encrypted device:
 
     # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd rd.luks.key=/key.gpg:UUID=<uuid device for usb or microsd>"
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg"
 
-12.3 - Whole Disk BIOS:
+**Real example** for encrypted device (if you' are trouble)
 
-    # grub-install --target=i386-pc /dev/sda
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/system root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
+
+12.3 - Whole Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
+
+    # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-12.3 - Hybrid BIOS:
-
-    # grub-install --target=i386-pc --debug --boot-directory=/mnt/usb /dev/sdy
-    # grub-mkconfig -o /mnt/usb/grub/grub.cfg
-
-12.3 - Hybrid UEFI (normally alrealy mount into /boot/efi), continous bellow:
-
-12.3 - Whole Disk UEFI:
+12.3 - Whole disk and Hybrid UEFI (normally alrealy mount into /boot/efi):
 
     # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
     --bootloader-id=gentoo
@@ -937,7 +937,7 @@ If you have an encrypted device:
 
     Installation finished. No error reported.
 
-Else boot will fail to boot.
+Else boot will fail.
 
 If grub fail with UEFI:  
 create entry manually with efibootmgr:
@@ -976,8 +976,7 @@ Version of ZFS and SPL is not the same than from archiso.
     # cryptsetup luksClose zfs_enc
     # systemctl poweroff
 
-If zpool fail to export cause it's 'busy', boot on new system will fail !
-You must reboot on usb key and follow step 6, export <poolname> and reboot.
+If zpool fail to export cause it's 'busy', reboot <code># systemctl reboot</code>
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
