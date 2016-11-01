@@ -1,3 +1,6 @@
+Wiki for install gentoo with zfs on ~999 lines;
+-----------------------------------------------
+
 #0 - Initialize work station.
 0.1 - Change default keyboard for non-english.  
 
@@ -325,7 +328,7 @@ List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.
 List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
 List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
 
-**CFLAGS**: We configure CFLAGS soon in chroot, gcc is not present in ISO.  
+**CFLAGS**: We configure CFLAGS after in chroot, gcc is not present in ISO.  
 **Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
 
 8.4 - Chroot, launch my script :)
@@ -678,29 +681,34 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
     # emerge -av linux-firmware
 
 9.6 - Initrd with mkinitramfs-ll:
+    
+9.6a - Install my repository:
 
-9.6a - Emerge it:
+    # mkdir /usr/local/ninjatools
+    # emaint sync -r ninjatools 
 
-    # emerge -av mkinitramfs-ll-9999
+9.6b - Emerge mkinitramfs-ll:
 
-9.6b - Install busybox into initramfs:
+    # emerge -av "=mkinitramfs-ll-9999"
+
+9.6c - Install busybox into initramfs:
 
     # cd /usr/share/mkinitramfs-ll/scripts
     # ./non-static-busybox.sh
 
 For encrypted, you will need add gnupg too:
     
-    # ./gnupg.sh
+    # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
-9.6c - Install initramfs:
+9.6d - Install initramfs:
 
 Non Encrypted device can generate initrd like it:
 
-    # mkinitramfs-ll.sh -k 4.7.10-hardened --hook zfs --grub --compressor=none --keymap=fr-latin9
+    # mkinitramfs-ll.sh -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
 
 And encrypted:
 
-    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook zfs --grub --compressor=none --keymap=fr-latin9
+    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
 
 #10 - Fstab:
 10.1 - Whole Disk and Hybrid BIOS:  
@@ -735,13 +743,11 @@ Some apps need to be compiled into HDD, cause acl or size problem:
     
     # echo "swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
     swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
-    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
-
-**3 commands bellow work only after reboot on new system:**
 
     # systemctl daemon-reload
     # systemctl start systemd-cryptsetup@swap_enc.service
-    # systemctl enable systemd-cryptsetup@swap_enc.service
+    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
+    # swapon -av
 
 10.4 - Limit size from /tmp created by systemd, default will reserved all RAM / 2:
     
@@ -885,13 +891,11 @@ Add video card into /etc/portage/package.accept_keyword/system.
     gpg > 4
     gpg > quit
 
-**Add 2 nice repository (overlay) or remove it**
+**Add 1 nice repository if you {need,want} security tools or remove it**
 
 ADD:
 
-    # mkdir /usr/local/ninjatools
     # mkdir /usr/local/pentoo 
-    # emaint sync -r Ninja-Tools
     # emaint sync -r pentoo
     # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
     /etc/portage/package.accept_keywords/
@@ -899,28 +903,34 @@ ADD:
 REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
-    # rm /etc/portage/repos.conf/ninjatools.conf
 
 #12 - Install grub:
 12.1 - Emerge grub:
 
     # emerge -av grub
 
-12.2 - Control parameter for grub:
+12.2 - Control parameter for grub and /etc/mkinitramfs.conf:
 
 All install must have:
 
     # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd root=<pool name> zfs=<UUID>"
+    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
+
+Non Encrypted add this:
+    
+    # vim /etc/mkinitramfs.conf 
+    env="${env} root=<pool name> zfs=<UUID>"
 
 If you have an encrypted device:
 
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg"
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
 
 **Real example** for encrypted device (if you' are trouble)
 
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/system root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
+    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
 
 12.3 - Whole Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
 
@@ -973,14 +983,14 @@ Version of ZFS and SPL is not the same than from archiso.
     # umount -lv /mnt{/proc,/sys,}
     # zfs umount -a
     # zpool export <pool name>
-    # cryptsetup luksClose zfs_enc
+    # cryptsetup luksClose /dev/mapper/zfs_enc
     # systemctl poweroff
 
 If zpool fail to export cause it's 'busy', reboot <code># systemctl reboot</code>
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
-https://github.com/zfsonlinux/zfs/wiki/faq
+https://github.com/zfsonlinux/zfs/wiki/faq  
 https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
 https://archlinux.org/
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
