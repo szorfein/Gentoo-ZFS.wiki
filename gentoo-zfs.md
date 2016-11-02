@@ -134,9 +134,9 @@ LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
 
 ***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
-The faster way, it activate swap with '-s':
+Faster way, for activate swap '-s' and '-a' (set sector size to 4096, enable this for new disk):
 
-    # format-zfs -s -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
+    # format-zfs -s -a -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
 
 A more complete example can be:
 
@@ -150,18 +150,7 @@ It enable swap 's', size it to '2G' with '-S 2G',
 
 Check format-zfs -h for more example.  
 
-3.3 - Manual, create Zpool: change ashift bellow to 9 for HDD with sector size of 512k (2^9=512).
-    
-    # zpool create \
-    -o ashift=12 \
-    -O atime=off -O compression=lz4 
-    -O normalization=formD \
-    -O mountpoint=/ -O canmount=off \
-    -O xattr=sa -O acltype=posixacl \
-    -O devices=off -O setuid=off \
-    -R /mnt <pool name> /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
-
-3.3 - ZRAID: (example with 4 disk here)
+3.3 - RAID: (example with 4 disk here)
 
     # zpool create \
     -o ashift=12 \
@@ -183,7 +172,7 @@ Check format-zfs -h for more example.
     log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1
     cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
 
-3.4 - SSD RAIDZ (optional):
+3.4 - SSD RAID (optional):
 
     # zpool add <pool name> \
     log mirror <device-id-1> <device-id-2> \
@@ -322,18 +311,14 @@ For name it with UUID, create a variable UUID as bellow.
     INPUT_DEVICES="" 
 
 List of USE into /usr/portage/profile/use.desc.  
-List of LINGUAS into /usr/portage/profile/desc/linguas.desc.  
-List of L10N into /usr/portage/profile/desc/l10n.desc.  
-List of VIDEO_CARDS into /usr/portage/profile/desc/video_cards.desc.  
-List of CPU_FLAGS_x86 into /usr/portage/profile/desc/cpu_flags_x86.desc.  
-List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.  
+List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
 
-**CFLAGS**: We configure CFLAGS after in chroot, gcc is not present in ISO.  
+**CFLAGS**: We configure CFLAGS after in chroot, step 8.7.
 **Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
 
 8.4 - Chroot, launch my script :)
 
-    # tmux or screen ( highty recommend before chroot )
+    # tmux (or screen if you prefer ( highty recommend before chroot ))
     # gentoo-chroot /mnt
 
 8.5 - Update environment:
@@ -351,7 +336,7 @@ List of INPUT_DEVICES into /usr/portage/profile/desc/input_devices.desc.
     # grep march native.s
     options passed:    -D_GNU_SOURCE native.cc -march=core2 -mmmx -mno-3dnow
  
-Replace core2 with youre values:
+Replace core2 with you result:
 
     # gcc -fverbose-asm -march=core2 march.cc -S
     # sed -i 1,/options\ enabled/d march.s
@@ -389,16 +374,16 @@ Now, in /etc/portage/make.conf:
     CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
     
 If you found the result of CFLAGS, 
-you can send me result with output of command:
-<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository.
+you can send me this with output of command:
+<code>cat /proc/info | head -n 8</code>, i can register that in a file anywhere in this repository for futur install or for other peoples.
 
-8.8 - Emerge kernel now before emerge @world and favorite editor file.
+8.8 - Emerge kernel now and you favorite editor file before install system.
 
     # emerge -av ">=hardened-sources-4.7"
     # emerge --oneshot vim
 
 8.9 - Emerge the first world: 
-Open a new windows with tmux - Ctrl + a + c, 
+Open a new windows with tmux - Ctrl + a + c. 
 
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 
@@ -429,6 +414,11 @@ During the last command work, we have time for compile the kernel.
     #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
     #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
     CONFIG_IDE_GENERIC=y
+
+    // MICROSD support (driver depend of your computer)
+    CONFIG_MMC=y
+    CONFIG_MMC_BLOCK=y
+    CONFIG_MEMSTICK=y
 
     // CRYPT LUKS
     // REF: https://wiki.gentoo.org/wiki/Dm-crypt
@@ -700,7 +690,25 @@ For encrypted, you will need add gnupg too:
     
     # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
-9.6d - Install initramfs:
+9.6d - Configure initramfs
+
+Non Encrypted add this:
+    
+    # vim /etc/mkinitramfs.conf 
+    env="${env} root=<pool name> zfs=<UUID>"
+
+If you have an encrypted device:
+
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
+
+**Real example** for encrypted device (if you' are trouble)
+
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
+    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
+
+9.6e - Install initramfs:
 
 Non Encrypted device can generate initrd like it:
 
@@ -916,22 +924,6 @@ All install must have:
     # vim /etc/default/grub
     GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
 
-Non Encrypted add this:
-    
-    # vim /etc/mkinitramfs.conf 
-    env="${env} root=<pool name> zfs=<UUID>"
-
-If you have an encrypted device:
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
-
-**Real example** for encrypted device (if you' are trouble)
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
-    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
-
 12.3 - Whole Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
 
     # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
@@ -990,9 +982,10 @@ If zpool fail to export cause it's 'busy', reboot <code># systemctl reboot</code
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation
+https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key
 https://github.com/zfsonlinux/zfs/wiki/faq  
 https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
 https://archlinux.org/
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
 https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/
-https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key
+and many more...
