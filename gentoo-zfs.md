@@ -284,7 +284,7 @@ For name it with UUID, create a variable UUID as bellow.
 
 7.3 - Encrypted swap will be activate later in chroot or after booting.
 
-7.4 - Generate fstab with tool from archlinux )
+7.4 - Generate fstab with archlinux tool 'genfstab': 
 
     # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
 
@@ -397,7 +397,7 @@ During the last command work, we have time for compile the kernel.
 9.1 - General Options: 
 
 **For beginners**: don't enable IDE, WIFI or LUKS if you don't use.  
-And don't remove anything if you don't know what is.
+And don't remove anything if you don't know.
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
@@ -942,8 +942,7 @@ All install must have:
 
 Else boot will fail.
 
-If grub fail with UEFI:  
-create entry manually with efibootmgr:
+If error concern UEFI, create entry manually with efibootmgr:
 
     # mkdir -p /boot/efi/EFI/GENTOO
     # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
@@ -989,4 +988,4 @@ https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS
 https://archlinux.org/  
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
 https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/  
-and many more...
+and many many more...
