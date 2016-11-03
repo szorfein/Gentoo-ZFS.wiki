@@ -21,7 +21,7 @@ Or manually with ip tools:
 
     # wifi-menu
 
-#1 - Clear old data.
+## Step 1 - Clear old data.
 1.1 - Quickly reset a device:
 
     # zpool destroy <name pool>         # Remove older zpool
@@ -36,7 +36,7 @@ Or manually with ip tools:
 
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
-#2 - Partition HDD, BIOS or UEFI, SSD is optional.
+## Step 2 - Partition HDD, BIOS or UEFI, SSD is optional.
 For all wiki, i will use 2 terms, choose only one method:  
 ***whole disk*** = may be 1 disk and will contain 2-3 partitions.    
 Or ***hybrid*** = 1 disk for ZFS and external device like usb,microsd, etc... for boot.  
@@ -83,7 +83,7 @@ If you want encrypted device, choose an hybrid install.
     n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
     w
 
-#3 - Format HDD and create Dataset:
+## Step 3 - Format HDD and create Dataset:
 3.1 - Whole disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
 
     # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
@@ -178,7 +178,7 @@ Check format-zfs -h for more example.
     log mirror <device-id-1> <device-id-2> \
     cache mirror <device-id-1> <device-id-2>
   
-#4 - Manual Dataset (Switch to step 5 if u have alrealy launch format-zfs)
+## Step 4 - Manual Dataset (Switch to [Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-5---populate-the-new-system-with-stage3-gentoo) if u have alrealy launch format-zfs)
 4.1 - launch my script for create dataset if zpool is created manually.
 
     # format-zfs -H username -s -M -O -z nameOfZpoolCreated
@@ -210,7 +210,7 @@ DATABASE:
 Ref: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
 For mongodb, actualy, i don't know what is the best...
 
-#5 - Populate the new system with stage3 gentoo. 
+## Step 5 - Populate the new system with stage3 gentoo. 
 5.1 - Change directory:
 
     # cd /mnt
@@ -242,7 +242,7 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 
     # rm stage3-amd64-hardened*
 
-#6 - Export, import pool.
+## Step 6 - Export, import pool.
 6.1 - Change directory before:
 
     # cd
@@ -263,7 +263,7 @@ For name it with UUID, create a variable UUID as bellow.
     luksOpen /dev/disk/by-id/<disk> $UUID
     # zpool import -R /mnt <pool name>
 
-#7 - Mount boot partition now: 
+## Step 7 - Mount boot partition now: 
 7.1 - If used encryption before, umount device:
 
     # umount /tmp/usb
@@ -288,7 +288,7 @@ For name it with UUID, create a variable UUID as bellow.
 
     # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
 
-#8 - Clone my repository, configure system and Chroot:
+## Step 8 - Clone my repository, configure system and Chroot:
 8.1 - Clone my config file for minimal system:
 
     # cd /mnt/root
@@ -391,12 +391,13 @@ Open a new windows with tmux - Ctrl + a + c.
 
 And back to previous window - Ctrl + a + p.
 
-#9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
+## Step 9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 During the last command work, we have time for compile the kernel.  
 
 9.1 - General Options: 
 
-**For beginners**: don't enable IDE, WIFI or LUKS if you don't use and don't remove anything if you don't know what is it.
+**For beginners**: don't enable IDE, WIFI or LUKS if you don't use.  
+And don't remove anything if you don't know what is.
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
@@ -718,7 +719,7 @@ And encrypted:
 
     # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
 
-#10 - Fstab:
+## Step 10 - Fstab:
 10.1 - Whole Disk and Hybrid BIOS:  
 change boot partition argument with this:
 
@@ -761,7 +762,7 @@ Some apps need to be compiled into HDD, cause acl or size problem:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
-#11 - Configure locale and system:
+## Step 11 - Configure locale and system:
 11.1 - Needed by systemd:
 
     # ln -sf /proc/self/mounts /etc/mtab
@@ -843,7 +844,7 @@ Example with wifi:
 
 If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
 
-11.6 - This section is purely optionnal ! just a lot of tips.
+11.6 - This section is purely optionnal ! just a lot of tips, next is [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---install-grub).
 
 **Multimedia flag**
 
@@ -912,7 +913,7 @@ REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
 
-#12 - Install grub:
+## Step 12 - Grub:
 12.1 - Emerge grub:
 
     # emerge -av grub
@@ -953,7 +954,7 @@ create entry manually with efibootmgr:
 If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
 Version of ZFS and SPL is not the same than from archiso.
 
-#13 - Create group, user:
+## Step 13 - Create group, user:
 13.1 - Define group and create new user:
 
     # groupadd -g 666 procr
@@ -967,7 +968,7 @@ Version of ZFS and SPL is not the same than from archiso.
     # passwd root
     # passwd user
 
-## Step-14 - Exit chroot, umount filesystems, export pool and reboot:
+## Step 14 - Exit chroot, umount filesystems, export pool and reboot:
 
     # exit
     # swapoff -v /dev/mapper/zvol/swap
