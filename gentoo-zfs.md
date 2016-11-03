@@ -967,7 +967,11 @@ Version of ZFS and SPL is not the same than from archiso.
     # passwd root
     # passwd user
 
+<<<<<<< HEAD
 #[Step 14](#step-14) - Exit chroot, umount filesystems, export pool and reboot:
+=======
+[Step 14](#step-14) - Exit chroot, umount filesystems, export pool and reboot:
+>>>>>>> 67830eb00f37ff71e77e767cf9b421be6f588710
 
     # exit
     # swapoff -v /dev/mapper/zvol/swap
