@@ -109,12 +109,12 @@ If you want encrypted device, choose an hybrid install.
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
 on other computer, serpent-xts lenght 256 or 512 is better.
 
-3.2d - Encrypt Zfs disk or partition with gpg key, u can change value bellow of -h and -b.
+3.2d - Encrypt Zfs disk with gpg key, u can change value bellow of -h and -b.
 
 With xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c aes-xts-plain64 -h sha512 -b 256 \
+    -c aes-xts-plain64 -h sha256 -b 256 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
@@ -123,7 +123,7 @@ With xts-plain-64:
 with serpent-xts-plain64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    -c serpent-xts-plain64 -h sha256 -b 512 \
+    -c serpent-xts-plain64 -h sha512 -b 512 \
     luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
@@ -131,7 +131,7 @@ with serpent-xts-plain64:
 
 LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 
-3.3 - Zpool, automatic way for create zfs system with 'format-zfs'
+3.3 - Zpool, automatic way for create zfs system with 'format-zfs' (Look to step 4.2 for look what he doing if you want)
 
 ***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
 Faster way, for activate swap '-s' and '-a' (set sector size to 4096, enable this for new disk):
@@ -143,8 +143,8 @@ A more complete example can be:
     # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
 It enable swap 's', size it to '2G' with '-S 2G',  
-'-a' enable Advanced format disk with  
-'-P' create Postgresql directory,   
+'-a' enable Advanced format disk with (4096k Sector size hdd) 
+'-P' create Postgresql directory, 
 '-H' will create Home directory (/home/bob),  
 '-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)  
 
@@ -172,7 +172,7 @@ Check format-zfs -h for more example.
     log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1
     cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
 
-3.4 - SSD RAID (optional):
+3.4 - SSD Mirror (=2 SSD) (optional):
 
     # zpool add <pool name> \
     log mirror <device-id-1> <device-id-2> \
@@ -189,8 +189,8 @@ Check format-zfs -h for more example.
 
     # zfs create -o mountpoint=none -o canmount=off <pool name>/ROOT
     # zfs create -o mountpoint=/ <pool name>/ROOT/gentoo
-    # zfs create -o exec=on -o setuid=on -o exec=on <pool name>/bin
-    # zfs create -o canmount=off -o exec=on <pool name>/usr
+    # zfs create -o exec=on -o setuid=on <pool name>/bin
+    # zfs create -o exec=on -o setuid=on -o canmount=off <pool name>/usr
     # zfs create -o setuid=off <pool name>/usr/src 
     # zfs create -o canmount=off -o exec=off -o setuid=off <pool name>/var
     # zfs create -o com.sun:auto-snapshot=false <pool name>/var/cache
@@ -222,6 +222,7 @@ For mongodb, actualy, i don't know what is the best...
 If you want control gpg signature and sha512 digest, download too:  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
 stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
+**tips for download *.asc file with w3m, Shift + s and save buffer to: <NameOfChoice>**
     
     # sha512sum stage3-amd64-<release>.tar.bz2
     Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
@@ -256,9 +257,11 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 You can rename device mapper (zfs_enc before), personally i name it with UUID value) 
 For name it with UUID, create a variable UUID as bellow.
 
-    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
     # zpool export <pool name>
     # cryptsetup luksClose /dev/mapper/zfs_enc
+
+    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
+
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
     luksOpen /dev/disk/by-id/<disk> $UUID
     # zpool import -R /mnt <pool name>
@@ -282,7 +285,7 @@ For name it with UUID, create a variable UUID as bellow.
     # mkswap /dev/zvol/<pool name>/swap
     # swapon /dev/zvol/<pool name>/swap
 
-7.3 - Encrypted swap will be activate later in chroot or after booting.
+7.3 - Encrypted swap will be activate later after booting.
 
 7.4 - Generate fstab with archlinux tool 'genfstab': 
 
@@ -297,7 +300,7 @@ For name it with UUID, create a variable UUID as bellow.
 8.2 - Copy files:
 
     # cp -L /etc/resolv.conf /mnt/etc/
-    # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/etc/* /mnt/etc
+    # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/* /mnt/
 
 8.3 - Control some variable from /mnt/etc/portage/make.conf:
 
@@ -313,11 +316,12 @@ For name it with UUID, create a variable UUID as bellow.
 List of USE into /usr/portage/profile/use.desc.  
 List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
 
-**CFLAGS**: We configure CFLAGS after in chroot, step 8.7.
+**CFLAGS**: We configure CFLAGS after in chroot, step 8.7.  
 **Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
 
 8.4 - Chroot, launch my script :)
 
+    # cd /
     # tmux (or screen if you prefer ( highty recommend before chroot ))
     # gentoo-chroot /mnt
 
@@ -349,7 +353,7 @@ Replace core2 with you result:
     > # -mlong-double-80 -mmmx -mpush-arg -mred-zone -msahf -msse -msse2 -msse3
     ...
 
-Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
+Look on the first line the flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
 
     # gcc -fverbose-asm -march=core2 -msse4 march.cc -S 
     # sed -i 1,/options\ enabled/d march.s
@@ -361,7 +365,7 @@ Look flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
     > # -mlong-double-80 -mmmx -mpush-args -mred-zone -msahf -msse -msse2 -msse3
     > # -msse2 -msse3 -msse4.1 -mssse3 -mtls-direct-seg-refs
 
-Now, i need disable 'popcnt' and 'sse4.2' features.
+Now, 2 first lines, i need disable 'popcnt' and 'sse4.2' features.
 
     # gcc -fverbose-asm -march=core2 -msse4 -mno-popcnt -mno-sse4.2 march.cc -S 
     # sed -i 1,/options\ enabled/d march.s
@@ -393,11 +397,15 @@ And back to previous window - Ctrl + a + p.
 
 ## Step 9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 During the last command work, we have time for compile the kernel.  
+Copy my config preconfigured with nftables - zfs and grsecurity:
+
+    # cp ~/root/config /usr/src/linux/.config
+    # make oldconfig
 
 9.1 - General Options: 
 
 **For beginners**: don't enable IDE, WIFI or LUKS if you don't use.  
-And don't remove anything if you don't know.
+And do not remove anything !!
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
@@ -412,8 +420,8 @@ And don't remove anything if you don't know.
     CONFIG_IDE=y
     CONFIG_IDE_GD=y
     CONFIG_IDE_GD_ATA=y
-    #CONFIG_IDE_GD_ATAPI=y // only for floppy drive
-    #CONFIG_BLK_DEV_IDECD=y // only for CD/DVD drive
+    #CONFIG_IDE_GD_ATAPI=y // active only for floppy drive
+    #CONFIG_BLK_DEV_IDECD=y // active only for CD/DVD drive
     CONFIG_IDE_GENERIC=y
 
     // MICROSD support (driver depend of your computer)
@@ -430,35 +438,8 @@ And don't remove anything if you don't know.
     CONFIG_CRYPTO_SERPENT=y
     CONFIG_CRYPTO_SHA512=y
 
-    // ZFS
-    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
-    // REF: https://github.com/zfsonlinux/zfs/issues/1757
-    CONFIG_CRYPTO_DEFLATE=y
-    CONFIG_ZLIB_DEFLATE=y
-    CONFIG_CRYPTO_LZ4=y
-    CONFIG_CRYPTO_LZ4HC=y
-    CONFIG_LZ4_COMPRESS=y
-
     // NTFS - you will need to install sys-fs/ntfs3g too
     CONFIG_FUSE_FS=y
-
-    // FAT - alrealy enable - install sys-fs/dosfstools
-
-    // EXT4 Security flag - alrealy enable
-
-    // SYSTEMD
-    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
-    CONFIG_EXPERT=y
-    CONFIG_EPOLL=y
-    CONFIG_SIGNALFD=y
-    CONFIG_TIMERFD=y
-    CONFIG_UEVENT_HELPER_PATH=""
-    # CONFIG_FW_LOADER_USER_HELPER=n
-    CONFIG_DEVPTS_MULTIPLE_INSTANCES=y
-    CONFIG_CFS_BANDWIDTH=y
-    CONFIG_SCHED_DEBUG=y
-    # CONFIG_RT_GROUP_SCHED=n
-    # CONFIG_AUDIT=n
 
     // UEFI - DON'T NEED FOR BIOS SYSTEM
     // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
@@ -467,14 +448,11 @@ And don't remove anything if you don't know.
     CONFIG_EFI_STUB=y
     CONFIG_FB_EFI=y
     CONFIG_FRAMEBUFFER_CONSOLE=y
-    #CONFIG_EFI_VARS=n
+    #CONFIG_EFI_VARS=n 
     CONFIG_EFI_ESRT=y
     CONFIG_EFI_RUNTIME_MAP=y
     CONFIG_EFI_RUNTIME_WRAPPERS=y
     CONFIG_EFIVAR_FS=y
-
-    // GPT alrealy enable
-    // mount ISO, alrealy enable
 
     // WIFI
     // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
@@ -485,143 +463,43 @@ And don't remove anything if you don't know.
     <Select the driver for your Wifi network device as Module>
     CONFIG_CRYPTO_AES=y
     CONFIG_CRYPTO_AES_X86_64=y
-    CONFIG_CRYPTO_AES_NI_INTEL=y
 
-    // NFTABLES
+    ------------ Alrealy Enable ----------------------
+    // Zfs 
+    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
+    // REF: https://github.com/zfsonlinux/zfs/issues/1757
+
+    // FAT - install sys-fs/dosfstools
+
+    // EXT4 Security flag
+
+    // Systemd
+    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
+    // REF: https://wiki.gentoo.org/wiki/Systemd
+
+    // GPT alrealy enable
+    // mount ISO, alrealy enable
+
+    // NFTABLES - alrealy enable in my config
     // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
-    CONFIG_BRIDGE=m
-    CONFIG_NF_TABLES=m
-    CONFIG_NF_TABLES_INET=m
-    CONFIG_NFT_EXTHDR=m
-    CONFIG_NFT_META=m
-    CONFIG_NFT_CT=m
-    CONFIG_NFT_RBTREE=m
-    CONFIG_NFT_HASH=m
-    CONFIG_NFT_COUNTER=m
-    CONFIG_NFT_LOG=m
-    CONFIG_NFT_LIMIT=m
-    CONFIG_NFT_MASQ=m
-    CONFIG_NFT_REDIR=m
-    CONFIG_NFT_NAT=m
-    CONFIG_NFT_QUEUE=m
-    CONFIG_NFT_REJECT=m
-    CONFIG_NFT_REJECT_INET=m
-    CONFIG_NFT_COMPAT=m
-    CONFIG_NFT_CHAIN_ROUTE_IPV4=m
-    CONFIG_NFT_REJECT_IPV4=m
-    CONFIG_NFT_CHAIN_NAT_IPV4=m
-    CONFIG_NFT_MASQ_IPV4=m
-    # CONFIG_NFT_REDIR_IPV4 is not set
-    CONFIG_NFT_CHAIN_ROUTE_IPV6=m
-    CONFIG_NFT_REJECT_IPV6=m
-    CONFIG_NETFILTER_ADVANCED=y
-    CONFIG_NF_NAT_IPV6=m
-    CONFIG_NFT_CHAIN_NAT_IPV6=m
-    CONFIG_NFT_MASQ_IPV6=m
-    CONFIG_IP6_NF_TARGET_MASQUERADE=m
-    CONFIG_NF_NAT_MASQUERADE_IPV6=m
-    CONFIG_NFT_MASQ_IPV6=m
-    # CONFIG_NFT_REDIR_IPV6 is not set
-    NF_TABLES_BRIDGE=m
-    CONFIG_NFT_BRIDGE_META=m
-    CONFIG_NFT_BRIDGE_REJECT=m
+    // REF: https://wiki.gentoo.org/wiki/Nftables
 
-    // Grsecurity
-    CONFIG_GRKERNSEC=y
+    // Grsecurity - alrealy enable in my config
+    // REF: https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart
+    // Change than i have make:
 
-    /*
-    / Pax Control
-    /*
-    CONFIG_PAX=y
-    CONFIG_PAX_XATTR_PAX_FLAGS=y
-    CONFIG_PAX_HAVE_ACL_FLAGS=y
-
-    /*
-    / Non-Executable page
-    /*
-    CONFIG_PAX_NOEXEC=y
-    CONFIG_PAX_PAGEEXEC=y
-    CONFIG_PAX_EMUTRAMP=y
-    CONFIG_PAX_MPROTECT=y
-    #CONFIG_PAX_MPROTECT_COMPAT=y
-    CONFIG_PAX_KERNEXEC=y
-    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD_BTS=y
-    CONFIG_PAX_KERNEXEC_PLUGIN_METHOD="bts"
-
-    /*
-    / Address Space Layout Randomization
-    /*
-    CONFIG_PAX_ASLR=y
-    CONFIG_PAX_RANDKSTACK=y
-    CONFIG_PAX_RANDUSTACK=y
-    CONFIG_PAX_RANDMMAP=y
-
-    /*
-    / Role Based Access Control Options
-    /*
-    CONFIG_GRKERNSEC_ACL_HIDEKERN=y
-    CONFIG_GRKERNSEC_ACL_MAXTRIES=3
-    CONFIG_GRKERNSEC_ACL_TIMEOUT=30
-
-    /*
-    / Memory Protections
-    /*
-    CONFIG_GRKERNSEC_PROC_MEMMAP=y
-    CONFIG_GRKERNSEC_HIDESYM=y
-
-    /*
-    / Filesystem Protection
-    /*
-    CONFIG_GRKERNSEC_PROC=y
-    CONFIG_GRKERNSEC_PROC_USERGROUP=y
-    CONFIG_GRKERNSEC_PROC_GID=666
-    CONFIG_GRKERNSEC_PROC_ADD=y
-    CONFIG_GRKERNSEC_LINK=y
-    CONFIG_GRKERNSEC_SYMLINKOWN=y
-    # CONFIG_GRKERNSEC_FIFO=y   (bspwm require FIFO in /tmp, i dont have try to enable)
-    CONFIG_GRKERNSEC_SYSFS_RESTRICT=y
-    CONFIG_GRKERNSEC_DEVICE_SIDECHANNEL=y
-    CONFIG_GRKERNSEC_CHROOT=y
-    CONFIG_GRKERNSEC_CHROOT_MOUNT=y
-    CONFIG_GRKERNSEC_CHROOT_DOUBLE=y
-    CONFIG_GRKERNSEC_CHROOT_PIVOT=y
-    CONFIG_GRKERNSEC_CHROOT_CHDIR=y
-    CONFIG_GRKERNSEC_CHROOT_CHMOD=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_FCHDIR=y
-    CONFIG_GRKERNSEC_CHROOT_MKNOD=y
-    CONFIG_GRKERNSEC_CHROOT_SHMAT=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_UNIX=y # disable if u need wine under chroot
-    CONFIG_GRKERNSEC_CHROOT_FINDTASK=y
-    CONFIG_GRKERNSEC_CHROOT_NICE=y
-    CONFIG_GRKERNSEC_CHROOT_SYSCTL=y
-    CONFIG_GRKERNSEC_CHROOT_RENAME=y
-    CONFIG_GRKERNSEC_CHROOT_CAPS=y
-    CONFIG_GRKERNSEC_CHROOT_INITRD=y
-
-    /*
-    / Kernel Auditing
-    /*
-    # CONFIG_GRKERNSEC_EXECLOG (produce a lot of message, kill performance on little netbook)
-    CONFIG_GRKERNSEC_RESLOG=y
-    CONFIG_GRKERNSEC_CHROOT_EXECLOG=y
-    CONFIG_GRKERNSEC_AUDIT_CHDIR=y
-    CONFIG_GRKERNSEC_AUDIT_MOUNT=y
-    CONFIG_GRKERNSEC_SIGNAL=y
-    CONFIG_GRKERNSEC_FORKFAIL=y
-    CONFIG_GRKERNSEC_TIME=y
-    CONFIG_GRKERNSEC_PROC_IPADDR=y
-
-    /* 
-    / Executable Protections
-    /*
-    CONFIG_GRKERNSEC_DMESG=y
     CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
     CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
+    CONFIG_PAX_XATTR_PAX_FLAGS=y
+    CONFIG_GRKERNSEC_PROC_GID=666
+    # CONFIG_GRKERNSEC_FIFO=n   (bspwm require FIFO in /tmp, i dont have try to enable)
+    # CONFIG_GRKERNSEC_EXECLOG (produce a lot of message, kill performance on little netbook)
     CONFIG_GRKERNSEC_TPE=y
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10
+    --------------------------------------------------
 
-9.2 - Graphic Card:
+9.2 - Enable graphic Card too:
 
 9.2a - nvidia:  
 [Nouveau](https://wiki.gentoo.org/wiki/Nouveau)  
@@ -691,9 +569,9 @@ For encrypted, you will need add gnupg too:
     
     # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
-9.6d - Configure initramfs
+9.6d - Configure initramfs: (add on the last line)
 
-Non Encrypted add this:
+Non Encrypted add this 
     
     # vim /etc/mkinitramfs.conf 
     env="${env} root=<pool name> zfs=<UUID>"
@@ -709,7 +587,7 @@ If you have an encrypted device:
     env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
     luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
 
-9.6e - Install initramfs:
+9.6e - Generate initramfs (both command should work for BIOS and UEFI):
 
 Non Encrypted device can generate initrd like it:
 
@@ -758,7 +636,7 @@ Some apps need to be compiled into HDD, cause acl or size problem:
     # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
     # swapon -av
 
-10.4 - Limit size from /tmp created by systemd, default will reserved all RAM / 2:
+10.4 - Limit size for /tmp created by systemd, default will reserved all RAM / 2:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
@@ -796,13 +674,13 @@ Edit vconsole.conf.
     # vim /etc/systemd/journald.conf
     SystemMaxUse=50M
 
-11.4 - Hostname: be extremely creatif here, so i choose dojoninja.
+11.4 - Hostname: 
 
-    # echo dojoninja > /etc/hostname
+    # echo ninjacreep > /etc/hostname
     # vim /etc/hosts
-    127.0.1.1   dojoninja.localdomain  dojoninja
+    127.0.1.1   ninjacreep.localdomain  ninjacreep
 
-if you don't have a real domain name:
+if you don't have a real domain name (remove \O):
 
     # vim /etc/issue
     This is \n (\s \m \r) \t
@@ -844,7 +722,7 @@ Example with wifi:
 
 If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
 
-11.6 - This section is purely optionnal ! just a lot of tips, next is [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---install-grub).
+11.6 - This section is purely optionnal ! just a lot of tips, next is [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
 
 **Multimedia flag**
 
@@ -920,7 +798,7 @@ REMOVE:
 
 12.2 - Control parameter for grub and /etc/mkinitramfs.conf:
 
-All install must have:
+All install must have it for systemd:
 
     # vim /etc/default/grub
     GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
@@ -978,7 +856,7 @@ Version of ZFS and SPL is not the same than from archiso.
     # cryptsetup luksClose /dev/mapper/zfs_enc
     # systemctl poweroff
 
-If zpool fail to export cause it's 'busy', reboot <code># systemctl reboot</code>
+If zpool fail to export cause it's 'busy', reboot simply <code># systemctl reboot</code>
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation  
