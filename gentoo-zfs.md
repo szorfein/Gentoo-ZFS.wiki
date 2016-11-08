@@ -1,7 +1,14 @@
-Wiki for install gentoo with zfs on ~899 lines;
+Wiki for install gentoo with zfs
 -----------------------------------------------
 
-#0 - Initialize work station.
+## Introduction
+Download iso and install on usb key first :arrow_forward:**[Intro](https://github.com/szorfein/Gentoo-ZFS)**  
+About this wiki, i assume than:  
+* you has alrealy boot on my custom iso and we can start
+* You know your harware [how?](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#your-hardware)
+* You have choose between Single and Hybrid install [what's this?](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#single-or-hybrid-install)
+
+## Step 0 - Initialize work station.
 0.1 - Change default keyboard for non-english.  
 
     # loadkeys fr-latin9
@@ -19,14 +26,14 @@ Or manually with ip tools:
 
 0.2b - Wifi:
 
-    # wifi-menu
+    # wifi-menu wlp2s0
 
 ## Step 1 - Clear old data.
 1.1 - Quickly reset a device:
 
-    # zpool destroy <name pool>         # Remove older zpool
-    # sgdisk -Z /dev/disk/by-id/<disk>  # clear older GPT MBR.
-    # wipefs -a /dev/disk/by-id/<disk>  # Clear a signature from a device.
+    # zpool destroy zfsforninja        # Remove older zpool
+    # sgdisk -Z /dev/disk/by-id/ata-ST9500*****_********  # clear older GPT MBR.
+    # wipefs -a /dev/disk/by-id/ata-ST9500*****_********  # Clear a signature from a device.
  
 1.2 - Full purge for usb, ssd, ... it may be long time:
 
@@ -37,22 +44,17 @@ Or manually with ip tools:
     # dd if=/dev/urandom of=/dev/sdX status=progress
 
 ## Step 2 - Partition HDD, BIOS or UEFI, SSD is optional.
-For all wiki, i will use 2 terms, choose only one method:  
-***whole disk*** = may be 1 disk and will contain 2-3 partitions.    
-Or ***hybrid*** = 1 disk for ZFS and external device like usb,microsd, etc... for boot.  
-If you want encrypted device, choose an hybrid install.  
+2.1 - Single disk BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
 
-2.1 - Whole disk BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
-
-    # gdisk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+    # gdisk /dev/disk/by-id/ata-ST9500*****_********
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Whole disk UEFI:
+2.1 - Single disk UEFI: 1 = GPT, 2 = EFI-BOOT, 3 = ZFS.
 
-    # gidsk /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+    # gidsk /dev/disk/by-id/ata-ST9500*****_********
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+126M], code [EF00]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
@@ -60,7 +62,7 @@ If you want encrypted device, choose an hybrid install.
 
 2.1 - Hybrid BIOS: 1 for GPT and 2 for EXT4 filesystem
 
-    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
+    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_********
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [enter], code [enter]
     w
@@ -69,7 +71,7 @@ If you want encrypted device, choose an hybrid install.
 
 2.1 - Hybrid UEFI: 1 for GPT and 2 for FAT32 EFI.
 
-    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2
+    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_********
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [enter], code [EF00]
     w
@@ -78,19 +80,19 @@ If you want encrypted device, choose an hybrid install.
 
 2.2 - If SSD: add: 1 for ZFS log device: 3-4G is fine and rest for ZFs cache (l2arc).
 
-    # gdisk /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5
+    # gdisk /dev/disk/by-id/ata-KINGSTON_***********_****************
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
     w
 
 ## Step 3 - Format HDD and create Dataset:
-3.1 - Whole disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
+3.1 - Single disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
 
-    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500*****_********-part2
 
-3.1 - Whole disk UEFI and hybrid UEFI: format partition 2 with FAT32.
+3.1 - Single disk UEFI and hybrid UEFI: format partition 2 with FAT32.
 
-    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part2
+    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST9500*****_********-part2
 
 3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
 
@@ -98,7 +100,7 @@ If you want encrypted device, choose an hybrid install.
 <code>cryptsetup --help<code> we tell supported key with maximum size of 8192 Kb. We will create that. (1024 * 8192 - 1 = 8388607)
 
     # mkdir /tmp/usb
-    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_3869D9E2-part2 /tmp/usb
+    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_********-part2 /tmp/usb
     # dd if=/dev/urandom bs=8388607 count=1 | \
     gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
@@ -115,19 +117,19 @@ With xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c aes-xts-plain64 -h sha256 -b 256 \
-    luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+    luksFormat /dev/disk/by-id/ata-ST9500*****_********
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
+    luksOpen /dev/disk/by-id/ata-ST9500*****_******** zfs_enc
 
 with serpent-xts-plain64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c serpent-xts-plain64 -h sha512 -b 512 \
-    luksFormat /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
+    luksFormat /dev/disk/by-id/ata-ST9500*****_********
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A zfs_enc
+    luksOpen /dev/disk/by-id/ata-ST9500*****_******** zfs_enc
 
 LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 
@@ -136,9 +138,9 @@ LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
 ***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
 Faster way, for activate swap '-s' and '-a' (set sector size to 4096, enable this for new disk):
 
-    # format-zfs -s -a -d /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A-part3
+    # format-zfs -s -a -d /dev/disk/by-id/ata-ST9500*****_********-part3
 
-A more complete example can be:
+A more complete example with encrypted device can be:
 
     # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
@@ -179,7 +181,7 @@ Check format-zfs -h for more example.
     cache mirror <device-id-1> <device-id-2>
   
 ## Step 4 - Manual Dataset (Switch to [Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-5---populate-the-new-system-with-stage3-gentoo) if u have alrealy launch format-zfs)
-4.1 - launch my script for create dataset if zpool is created manually.
+4.1 - launch my script for create dataset if zpool is created manually (argument -O (argument -O)).
 
     # format-zfs -H username -s -M -O -z nameOfZpoolCreated
     
@@ -250,40 +252,40 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 
 6.2 - Non Encrypted device:
 
-    # zpool export <pool name>
-    # zpool import -d /dev/disk/by-id -R /mnt <pool name>
+    # zpool export zfsforninja
+    # zpool import -d /dev/disk/by-id -R /mnt zfsforninja
 
 6.2 - Crypted device:  
-You can rename device mapper (zfs_enc before), personally i name it with UUID value) 
-For name it with UUID, create a variable UUID as bellow.
+You can rename device mapper now (<code>zpool status</code> for look actual name), we replace 'zfs_enc' with UUID value).  
+Create a variable UUID as bellow.
 
-    # zpool export <pool name>
+    # zpool export zfsforninja
     # cryptsetup luksClose /dev/mapper/zfs_enc
 
-    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A)
+    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500*****_********)
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
-    luksOpen /dev/disk/by-id/<disk> $UUID
-    # zpool import -R /mnt <pool name>
+    luksOpen /dev/disk/by-id/ata-ST9500*****_******** $UUID
+    # zpool import -R /mnt zfsforninja
 
 ## Step 7 - Mount boot partition now: 
 7.1 - If used encryption before, umount device:
 
     # umount /tmp/usb
 
-7.2 - Whole Disk and Hybrid BIOS:
+7.2 - Single Disk and Hybrid BIOS:
 
     # mount /dev/disk/by-id/*-part2 /mnt/boot
 
-7.2 - Whole Disk and Hybrid UEFI:
+7.2 - Single Disk and Hybrid UEFI:
 
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
 
 7.3 - Activate normal swap ( unencrypted ):
 
-    # mkswap /dev/zvol/<pool name>/swap
-    # swapon /dev/zvol/<pool name>/swap
+    # mkswap /dev/zvol/zfsforninja/swap
+    # swapon /dev/zvol/zfsforninja/swap
 
 7.3 - Encrypted swap will be activate later after booting.
 
@@ -397,7 +399,7 @@ And back to previous window - Ctrl + a + p.
 
 ## Step 9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
 During the last command work, we have time for compile the kernel.  
-Copy my config preconfigured with nftables - zfs and grsecurity:
+Copy my config preconfigured with nftables - zfs and grsecurity **ONLY**:
 
     # cp ~/root/config /usr/src/linux/.config
     # make oldconfig
@@ -513,9 +515,9 @@ And do not remove anything !!
 9.2c - Intel:  
 [Intel](https://wiki.gentoo.org/wiki/Intel)  
 
-9.3 - Launch a first Make:
-When you have finish, (don't missed to enable network card, wifi, sound card, etc).  
-Help you with command like <code>lsmod</code> and <code>lspci</code> present in Archiso.
+9.3 - Launch a first 'make' necessary for compile zfs:
+When you have finish, (don't missed to enable network card, wifi, sound card, etc...).  
+If you are trouble for find what enable -> [howto_kernel](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#trouble-for-find-what-enable-in-kernel-config)
 
     # make
     
@@ -606,13 +608,13 @@ And encrypted:
     --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
 
 ## Step 10 - Fstab:
-10.1 - Whole Disk and Hybrid BIOS:  
+10.1 - Single Disk and Hybrid BIOS:  
 change boot partition argument with this:
 
     # vim /etc/fstab
     UUID=<UUID boot partition> /boot ext4 defaults,noatime,nodiratime,noauto 0 2
 
-10.1 - Whole Disk and Hybrid UEFI:
+10.1 - Single Disk and Hybrid UEFI:
 
     # vim /etc/fstab
     UUID=<UUID boot partition> /boot/efi vfat noauto 0 1
@@ -634,13 +636,11 @@ Some apps need to be compiled into HDD, cause acl or size problem:
     # echo "dev-db/mongodb notmpfs.conf" >> /etc/portage/package.env
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
-10.3 - Set up encrypted swap:**Don't do it now, after reboot** (optional)
-
-10.4 - Limit size for /tmp created by systemd, default will reserved all RAM / 2:
+10.3 - Limit size for /tmp created by systemd, default will reserved all RAM / 2:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
 
-10.5 - Encrypted - Swap  
+10.4 - Encrypted - Swap  
 Currently encrypted swap fail to start if fstab contain the line with swap,  
 the tricks is to create a little script (1 line) in /etc/profile.d/swap.sh who start our swap.
 
@@ -832,12 +832,12 @@ All install must have it for systemd:
     # vim /etc/default/grub
     GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
 
-12.3 - Whole Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
+12.3 - Single Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
 
     # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-12.3 - Whole disk and Hybrid UEFI (normally alrealy mount into /boot/efi):
+12.3 - Single disk and Hybrid UEFI (normally alrealy mount into /boot/efi):
 
     # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
     --bootloader-id=gentoo
@@ -892,9 +892,69 @@ For stop, systemd make a lott of time
     TimeoutStopUSec=30s
     # systemctl daemon-reload
 
-## You are freeying now, make what you want...
+## Wiki ended.
 
-**REFERENCES use for this wiki:**  
+## Troubleshooting:
+
+### Your hardware
+Find device HDD - SDD - USB by-id:
+
+    # ls -l /dev/disk/by-id/
+    lrwxrwxrwx 1 root root  9  8 nov.  07:58 ata-KINGSTON_***********_**************** -> ../../sdb
+    lrwxrwxrwx 1 root root  9  8 nov.  07:58 ata-ST*********_******** -> ../../sda
+
+Find **uuid**: 
+
+    # blkid
+    /dev/sda2: LABEL="EFI" UUID="F32C-95A8" TYPE="vfat" PARTLABEL="EFI System" PARTUUID="be89d2b8-04be-4acb-956a-3145cf54a661"
+    /dev/sda3: LABEL="zpool" UUID="17065924834064799333" UUID_SUB="14552116868091272296" TYPE="zfs_member" PARTLABEL="Solaris root" PARTUUID="03899e87-0d4c-4647-a94d-601373e5b241"
+
+sda2 = "F32C-95A8"
+sda3 = "17065924834064799333"
+
+Find your network card: 
+  
+    # ip a
+    1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1
+    2: enp3s0:<BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
+    link/ether **:**:**:**:**:** brd ff:ff:ff:ff:ff:ff
+    4: wlp2s0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
+    link/ether **:**:**:**:**:** brd ff:ff:ff:ff:ff:ff
+
+enp3s0 is ethernet card, wlp2s0 is wifi card.
+
+[return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
+
+### Single or Hybrid install
+Single disk install = 1 device HDD format with 3 partitions, can be BIOS or UEFI. 
+Hybrid install = 1 usb key (minimum size of 1G) contain /boot partition + 1 device HDD contain ZFS system, can be BIOS or UEFI.  
+If you want encryption with luks, choose an hybrid install, usb key will contain unencrypted /boot partition with gpg key.
+[return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
+
+### Trouble for find what enable in kernel config
+A little example who can help:
+
+   # lsmod
+   iwlmvm                228237  0
+   iwlwifi               147295  1 iwlmvm
+   hci_uart               39048  0
+   btbcm                   7231  1 hci_uart
+   btqca                   4565  1 hci_uart
+
+After, you go into /usr/src/linux and find this in .config, all option are prefix by "CONFIG_",  
+bellow, options which corresponding.
+
+    # cd /usr/src/linux
+    # vim .config
+    CONFIG_IWLMVM=y
+    CONFIG_IWLWIFI=y
+    CONFIG_BT_HCIUART=y
+    CONFIG_BT_HCIUART_BCM=y
+    CONFIG_BT_HCIUART_QCA=y
+    
+Else look on [gentoo](https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation#Default:_Manual_configuration), the wiki is instructive :)
+
+### References use for this wiki:
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation  
 https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
 https://github.com/zfsonlinux/zfs/wiki/faq  
