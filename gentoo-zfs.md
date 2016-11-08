@@ -890,7 +890,6 @@ For stop, systemd make a lott of time
     TimeoutStopUSec=30s
     # systemctl daemon-reload
 
-
 ## Troubleshooting:
 
 ### Your hardware
