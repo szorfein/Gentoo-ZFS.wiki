@@ -1,4 +1,4 @@
-Wiki for install gentoo with zfs on ~999 lines;
+Wiki for install gentoo with zfs on ~899 lines;
 -----------------------------------------------
 
 #0 - Initialize work station.
@@ -150,7 +150,7 @@ It enable swap 's', size it to '2G' with '-S 2G',
 
 Check format-zfs -h for more example.  
 
-3.3 - RAID: (example with 4 disk here)
+3.3 - ZRAID: (example with 4 disk here)
 
     # zpool create \
     -o ashift=12 \
@@ -289,7 +289,7 @@ For name it with UUID, create a variable UUID as bellow.
 
 7.4 - Generate fstab with archlinux tool 'genfstab': 
 
-    # genfstab -U -p /mnt | grep boot >> /mnt/etc/fstab
+    # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
 ## Step 8 - Clone my repository, configure system and Chroot:
 8.1 - Clone my config file for minimal system:
@@ -384,7 +384,7 @@ you can send me this with output of command:
 8.8 - Emerge kernel now and you favorite editor file before install system.
 
     # emerge -av ">=hardened-sources-4.7"
-    # emerge --oneshot vim
+    # emerge -av vim
 
 8.9 - Emerge the first world: 
 Open a new windows with tmux - Ctrl + a + c. 
@@ -528,7 +528,7 @@ Help you with command like <code>lsmod</code> and <code>lspci</code> present in 
     # env EXTRA_ECONF='--with-spl=/usr/src/linux \
     --enable-linux-builtin --with-spl-obj=/usr/src/linux' \
     ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.6.5.8.ebuild clean configure
-    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.8/work/zfs-kmod-0.6.5.8/ && \
+    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.8/work/zfs-0.6.5.8/ && \
     ./copy-builtin /usr/src/linux)
 
 After this, you just need to edit the kernel (AGAIN ^) for enable  
@@ -553,6 +553,7 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
     
 9.6a - Install my repository:
 
+    # emerge -av dev-vcs/git
     # mkdir /usr/local/ninjatools
     # emaint sync -r ninjatools 
 
@@ -563,7 +564,7 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
 9.6c - Install busybox into initramfs:
 
     # cd /usr/share/mkinitramfs-ll/scripts
-    # ./non-static-busybox.sh
+    # ./busybox.sh
 
 For encrypted, you will need add gnupg too:
     
@@ -581,6 +582,11 @@ If you have an encrypted device:
     # vim /etc/mkinitramfs.conf
     env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
 
+And ZRAID:
+
+    # vim /etc/mkinitramfs.conf
+    env="${env} root=<pool name> zfs=<UUID_1>,<UUID_2>,<UUID_3>,<UUID_4> luks=gpg:UUID=<UUID usb>:key.gpg
+    
 **Real example** for encrypted device (if you' are trouble)
 
     # vim /etc/mkinitramfs.conf
@@ -591,11 +597,13 @@ If you have an encrypted device:
 
 Non Encrypted device can generate initrd like it:
 
-    # mkinitramfs-ll.sh -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
+    # mkinitramfs-ll.sh -k 4.7.10-hardened-r2 --hook=zfs --extension=img \
+    --compressor=none --keymap=fr-latin9 --font=ter-i14n
 
 And encrypted:
 
-    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened --hook=zfs --extension=img --keymap=fr-latin9
+    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened-r2 --compressor=none \
+    --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
 
 ## Step 10 - Fstab:
 10.1 - Whole Disk and Hybrid BIOS:  
@@ -627,18 +635,22 @@ Some apps need to be compiled into HDD, cause acl or size problem:
     # echo "sys-devel/gcc notmpfs.conf" >> /etc/portage/package.env
 
 10.3 - Set up encrypted swap:**Don't do it now, after reboot** (optional)
-    
-    # echo "swap_enc /dev/zvol/<pool name>/swap /dev/urandom \
-    swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
-
-    # systemctl daemon-reload
-    # systemctl start systemd-cryptsetup@swap_enc.service
-    # echo /dev/mapper/swap_enc none swap defaults 0 0 >> /etc/fstab
-    # swapon -av
 
 10.4 - Limit size for /tmp created by systemd, default will reserved all RAM / 2:
     
     tmpfs /tmp tmpfs size=2G,nodev,nosuid,noexec 0 0
+
+10.5 - Encrypted - Swap  
+Currently encrypted swap fail to start if fstab contain the line with swap,  
+the tricks is to create a little script (1 line) in /etc/profile.d/swap.sh who start our swap.
+
+    # vim /etc/profile.d/swap.sh
+    swapon -o defaults /dev/mapper/swap_enc
+    # chmod +x /etc/profile.d/swap.sh
+    # echo "swap_enc /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256" \
+    > /etc/crypttab
+
+And swap will be activate when you log with any account.
 
 ## Step 11 - Configure locale and system:
 11.1 - Needed by systemd:
@@ -651,21 +663,30 @@ List of timezone into /usr/share/zoneinfo/
 
     # echo "Europe/Paris" > /etc/timezone
     # emerge --config sys-libs/timezone-data 
+    # ln -s /usr/share/zoneinfo/Region/City /etc/localtime
 
     # vim /etc/locale.gen : (uncomment what u use)
     fr_FR.UTF-8 UTF-8
 
     # locale-gen
 
-    echo "LANG=fr_FR.UTF-8" > /etc/locale.conf
+    # vim /etc/locale.conf
+    LANG=fr_FR.UTF-8
+    LC_COLLATE=C
+
     # env-update && source /etc/profile
     # locale
     
-Console font are located in /usr/share/consolefonts:  
-Edit vconsole.conf.
+Set console font, she are located in /usr/share/consolefonts:  
+(replace -m 8859-15 with 8859-1 for En)
 
-    # vim /etc/vconsole.conf (for fr keyboard)
-    FONT=lat9u-16
+    # showconsolefont
+    # setfont ter-i14n -m 8859-15
+
+And fix it into file /etc/vconsole.conf.
+
+    # vim /etc/vconsole.conf
+    FONT=ter-i14n
     FONT_MAP=8859-15
     KEYMAP=fr-latin9
 
@@ -678,7 +699,7 @@ Edit vconsole.conf.
 
     # echo ninjacreep > /etc/hostname
     # vim /etc/hosts
-    127.0.1.1   ninjacreep.localdomain  ninjacreep
+    127.0.0.1   ninjacreep.localdomain  ninjacreep
 
 if you don't have a real domain name (remove \O):
 
@@ -720,9 +741,17 @@ Example with wifi:
 
     # netctl enable wifi
 
-If you use wifi, install net-wireless/wpa_supplicant, dev-utils/dialog too.
+11.6 - Example of tools with systemd, install only what you need:
 
-11.6 - This section is purely optionnal ! just a lot of tips, next is [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
+    # emerge -av net-wireless/wpa_supplicant
+    # emerge -av dev-utils/dialog
+    # Emerge -av net-misc/dhcpcd
+    # emerge -av net-firewall/nftables
+    # emerge -av sys-fs/ntfs3g
+    # emerge -av sys-fs/dosfstools
+    # emerge -av app-admin/sudo
+
+11.7 - This section is purely optionnal ! just a lot of tips, next is if in a hurry [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
 
 **Multimedia flag**
 
@@ -759,7 +788,7 @@ Add video card into /etc/portage/package.accept_keyword/system.
 
     # emerge -av sudo
     # vim /etc/sudoers
-    User_Alias ADMINS = user
+    User_Alias ADMINS = <user>
     Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy \  
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
@@ -845,18 +874,25 @@ Version of ZFS and SPL is not the same than from archiso.
     # passwd root
     # passwd user
 
-## Step 14 - Exit chroot, umount filesystems, export pool and reboot:
+## Step 14 - Reboot:
 
-    # exit
+    # umount /boot
     # swapoff -v /dev/mapper/zvol/swap
-    # umount -lv /mnt/dev{/shm,/pts,}
-    # umount -lv /mnt{/proc,/sys,}
-    # zfs umount -a
-    # zpool export <pool name>
-    # cryptsetup luksClose /dev/mapper/zfs_enc
-    # systemctl poweroff
+    # exit
+    # systemctl reboot
 
-If zpool fail to export cause it's 'busy', reboot simply <code># systemctl reboot</code>
+## After reboot:
+Now than we can use systemd, we will add some services:
+
+    # systemctl enable zfs.target
+
+For stop, systemd make a lott of time
+    
+    # vim /etc/systemd/system.conf
+    TimeoutStopUSec=30s
+    # systemctl daemon-reload
+
+## You are freeying now, make what you want...
 
 **REFERENCES use for this wiki:**  
 https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation  
