@@ -1,89 +1,148 @@
 ## Introduction
-Download iso and install on usb key first :arrow_forward: **[Here](https://github.com/szorfein/Gentoo-ZFS)**  
-About this wiki, i assume than:  
-* you has alrealy boot on my custom iso and we can start
-* You know your harware [else look how](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#your-hardware)
-* You have choose between Single and Hybrid install [what's this?](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#single-or-hybrid-install)
-* I will name my pool -> zfsforninja, change if you hate it.
 
-## Step 0 - Initialize work station.
-0.1 - Change default keyboard for non-english.  
+About this wiki, i assume than:  
+
++ you have follow advice on [repository](https://github.com/szorfein/Gentoo-ZFS) for download and install iso.
+* you have boot on my custom iso and we're ready to start.
++ you have a little knowledge of linux & want to learn more about GNU/Linux system.
+
+## Step 0 - Prepare the ground.
+
+*0.1* - Change default keyboard for non-english.  
 
     # loadkeys fr-latin9
 
-0.2 - If no network:  
-0.2a - With Ethernet, try with dhcpcd:
+*0.2* - If you don't have a network:  
+It will be necessary to identify your network card. This command line will help you: `# ip a`.  
+Ethernet card start with enpXXX and wifi wlpXXX.  
+In my case, my ethernet card has name enp3s0 and wifi card: wlp2s0.
+
+*0.2a* - For Ethernet, try with dhcpcd:
 
     # dhcpcd enp3s0
 
-Or manually with ip tools:
+Or manually with **ip** tools:
 
     # ip link set enp3s0 up
     # ip addr add 192.168.1.2/24 broadcast 192.168.1.255 dev enp3s0
     # ip route add default via 192.168.1.1
 
-0.2b - Wifi:
+*0.2b* - For wifi:
 
     # wifi-menu wlp2s0
 
-## Step 1 - Clear old data.
-1.1 - Quickly reset a device:
+---
+Your absolutly need a working connection for the next chapters, if you don't, post an [issue](https://github.com/szorfein/Gentoo-ZFS/issues).
 
-    # zpool destroy zfsforninja        # Remove older zpool
-    # sgdisk -Z /dev/disk/by-id/ata-ST9500*****_********  # clear older GPT MBR.
-    # wipefs -a /dev/disk/by-id/ata-ST9500*****_********  # Clear a signature from a device.
+## Step 1 - Clear your Hard Disk Drive or USB key.
+
+For this chapter and next, you will need to know your device name. All devices are in /dev/disk directory and you have 1 usefull commands to find them:
+
+    # ls -l /dev/disk/by-id
+    lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-ST... -> ../../sda
+    lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-KINGSTON... -> ../../sdb
+    lrwxrwxrwx 1 root root  9  7 sept. 15:03 usb-090c... -> ../../sdc
+
+As you can see, i will use 3 devices:
++ ata-ST... (an HDD 2.5 7200rpm) for main ZFS system.  
++ ata-KINGSTOM... (my SSD) for store ZFS LOG (zlog) and ZFS cache (l2arc) *(OPTIONAL)* 
++ usb-090c... for store crypted key required by dm-crypt *(OPTIONAL, usefull only for encryption)*.
+
+*1.1* - Quickly reset a device:
+
+Remove an old zfs system:
+
+    # zpool destroy zfsforninja        
+
+Destroy the GPT and MBR data structures.
+
+    # sgdisk -Z /dev/disk/by-id/ata-ST...
+    # sgdisk -Z /dev/disk/by-id/ata-KINGSTOM...
+    # sgdisk -Z /dev/disk/by-id/usb-090c...
+
+Wipe a signature from a device.
+
+    # wipefs -a /dev/disk/by-id/ata-ST...
+    # wipefs -a /dev/disk/by-id/ata-KINGSTOM...
+    # wipefs -a /dev/disk/by-id/usb-090c...
  
-1.2 - Full purge for usb, ssd, ... it may be long time:
+*1.2* - Ok now, it time to clear all the datas. 
 
-    # dd if=/dev/zero of /dev/sdX bs=1M status=progress
+For a flash device (USB, SDD, MicroSD...)
 
-1.3 - Full purge for hdd with random data:
+    # dd if=/dev/zero of=/dev/disk/by-id/ata-KINGSTOM... bs=1M status=progress
+    # dd if=/dev/zero of=/dev/disk/by-id/usb-090c... bs=1M status=progress
 
-    # dd if=/dev/urandom of=/dev/sdX status=progress
+For a HDD with random data:
+
+    # dd if=/dev/urandom of=/dev/disk/by-id/ata-ST... status=progress
 
 ## Step 2 - Partition HDD, BIOS or UEFI, SSD is optional.
-2.1 - Single disk BIOS: partition 1 for GPT, 2 will contain BOOT partition (do not boot without) and 3 ZFS.
 
-    # gdisk /dev/disk/by-id/ata-ST9500*****_********
+For find if your system use BIOS or UEFI, do it: 
+
+    # ls /sys/firmware/efi/efivars
+
+If output contain anything, it's an UEFI system else a BIOS.
+
+*2.1* - BIOS without encryption:
+
++ partition 1 = GPT
++ partition 2 = BOOT partition (format later with EXT4)
++ partition 3 = ZFS.
+
+    # gdisk /dev/disk/by-id/ata-ST...
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Single disk UEFI: 1 = GPT, 2 = EFI-BOOT, 3 = ZFS.
+*2.1* - UEFI without encryption: 
 
-    # gidsk /dev/disk/by-id/ata-ST9500*****_********
++ partition 1 = GPT
++ partition 2 = EFI-BOOT (format later with FAT32)
++ partition 3 = ZFS.
+
+    # gdisk /dev/disk/by-id/ata-ST9500*****_********
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [+126M], code [EF00]
+    n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
     n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
     w
 
-2.1 - Hybrid BIOS: 1 for GPT and 2 for EXT4 filesystem
+*2.1* - BIOS with encryption (we partition only a flash device here !!):
 
-    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_********
++ partition 1 = GPT.
++ partition 2 = Boot (EXT4 filesystem).
+
+    # gdisk /dev/disk/by-id/usb-090c...
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
     n # partition 2 [enter], from beginning [enter], [enter], code [enter]
     w
     
-    # dont partition ZFS disk.
+*2.1* - UEFI with encryption (we partition only a flash device here !!): 
 
-2.1 - Hybrid UEFI: 1 for GPT and 2 for FAT32 EFI.
++ partition 1 = GPT.
++ partition 2 = EFI (format with FAT32).
++ partition 3 = Boot (EXT4 filesystem).
 
-    # gdisk /dev/disk/by-id/usb-Generic_Flash_Disk_********
+    # gdisk /dev/disk/by-id/usb-090c...
     n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [enter], code [EF00]
+    n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
+    n # partition 3 [enter], from beginning [enter], [enter], code [enter]
     w
 
-    # dont partition ZFS disk.
+*2.2* - If you have SSD.
 
-2.2 - If SSD: add: 1 for ZFS log device: 3-4G is fine and rest for ZFs cache (l2arc).
++ partition 1 = ZFS log device: 3-4G is enought.
++ partition 2 = ZFS cache (l2arc).
 
-    # gdisk /dev/disk/by-id/ata-KINGSTON_***********_****************
+    # gdisk /dev/disk/by-id/ata-KINGSTON...
     n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
     n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
     w
 
 ## Step 3 - Format HDD and create Dataset:
+
 3.1 - Single disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
 
     # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500*****_********-part2
@@ -129,7 +188,7 @@ with serpent-xts-plain64:
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST9500*****_******** zfs_enc
 
-LuksOpen will create an ZFS encrypt into /dev/mapper/zfs_enc
+LuksOpen will create a ZFS encrypt into /dev/mapper/zfs_enc
 
 3.3 - Zpool, automatic way for create zfs system with 'format-zfs' (Look to step 4.2 for look what he doing if you want)
 
@@ -922,9 +981,9 @@ enp3s0 is ethernet card, wlp2s0 is wifi card.
 [return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
 
 ### Single or Hybrid install
-Single disk install = 1 device HDD format with 3 partitions, can be BIOS or UEFI.  
-Hybrid install = 1 usb key (minimum size of 1G) contain /boot partition + 1 device HDD contain ZFS system, can be BIOS or UEFI.  
-If you want encryption with luks, choose an hybrid install, usb key will contain unencrypted /boot partition with gpg key.  
+**Single disk install** = 1 device HDD format with 3 partitions, can be BIOS or UEFI.  
+**Hybrid install** = 1 usb key (minimum size of 1G) contain /boot partition + 1 device HDD contain ZFS system, can be BIOS or UEFI.  
+If you want encryption with luks, choose a hybrid install, usb key will contain unencrypted /boot or /boot/efi partition with gpg key.  
 [return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
 
 ### Trouble for find what enable in kernel config
@@ -951,7 +1010,7 @@ bellow, options which corresponding.
 Else look on [gentoo](https://wiki.gentoo.org/wiki/Handbook:AMD64/Full/Installation#Default:_Manual_configuration), the wiki is instructive :)
 
 ### Test with Qemu or other virtual tool
-On qemu, disk are name vda bellow sda, u can found it with fdisk:
+On qemu, disk are named 'vda' bellow 'sda', u can found it with fdisk:
 
     # fdisk -l
 
