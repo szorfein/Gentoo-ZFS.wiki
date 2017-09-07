@@ -152,71 +152,87 @@ n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
 w
 ```
 
-## Step 3 - Format HDD and create Dataset:
+## Step 3 - Format HDD:
 
-3.1 - Single disk BIOS and hybrid BIOS: format partition 2 with non journaling filesystem ext4.
+3.1 - BIOS:
 
-    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST9500*****_********-part2
+Non encryption: format boot (partition2) to ext4 no journaling: 
 
-3.1 - Single disk UEFI and hybrid UEFI: format partition 2 with FAT32.
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/ata-ST...-part2
 
-    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST9500*****_********-part2
+Encryption: format boot partition from usb key.
 
-3.2 - Encryption (optional), require usb or microsd format on step 3.1. 
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBios /dev/disk/by-id/usb-090c...-part2
 
-3.2a - Create tmp directory for mount usb key and create gpg key for encrypt/decrypt ZFS system.  
-<code>cryptsetup --help<code> we tell supported key with maximum size of 8192 Kb. We will create that. (1024 * 8192 - 1 = 8388607)
+3.1 - UEFI:
+
+Non encryption: format EFI partition to FAT32.
+
+    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST...-part2
+
+Encryption: format EFI and boot from usb.
+
+    # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/usb-090c...-part2
+    # mkfs.ext4 -m 1 -O "^has_journal" -L GentooBoot /dev/disk/by-id/usb-090c...-part3
+
+3.2 - Create a GPG key for encrypt HDD (go to 3.3 if don't need encryption), require usb or microsd format on step 3.1. 
+
+3.2a - Create a tmp directory for mount usb & create gpg key for encrypt/decrypt our ZFS system.  
 
     # mkdir /tmp/usb
-    # mount /dev/disk/by-id/usb-Generic_Flash_Disk_********-part2 /tmp/usb
+    # mount /dev/disk/by-id/usb-090c...-part3 /tmp/usb
+
+We will create a key of 8192 Kb, (1024 * 8192 - 1 = 8388607 bytes).
+
     # dd if=/dev/urandom bs=8388607 count=1 | \
     gpg --symmetric --cipher-algo AES256 -c -a > /tmp/usb/key.gpg
 
-3.2b - Look what's the best ciphers, hashes and modes for you:
+*3.2b* - To see which is the best ciphers, hashes and modes for you:
 
     # cryptsetup benchmark
 
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
-on other computer, serpent-xts lenght 256 or 512 is better.
+on an other computer, serpent-xts lenght 256 or 512 is better.
 
-3.2d - Encrypt Zfs disk with gpg key, u can change value bellow of -h and -b.
+*3.2d* - Encrypt Zfs disk with gpg key, you may need to change value of -h and -b argument.
 
-With xts-plain-64:
+An example with xts-plain-64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c aes-xts-plain64 -h sha256 -b 256 \
-    luksFormat /dev/disk/by-id/ata-ST9500*****_********
+    luksFormat /dev/disk/by-id/ata-ST...
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500*****_******** zfs_enc
+    luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
-with serpent-xts-plain64:
+Other example with serpent-xts-plain64:
 
     # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     -c serpent-xts-plain64 -h sha512 -b 512 \
-    luksFormat /dev/disk/by-id/ata-ST9500*****_********
+    luksFormat /dev/disk/by-id/ata-ST...
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500*****_******** zfs_enc
+    luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
 LuksOpen will create a ZFS encrypt into /dev/mapper/zfs_enc
 
-3.3 - Zpool, automatic way for create zfs system with 'format-zfs' (Look to step 4.2 for look what he doing if you want)
+3.3 - Zpool, automatic way for create zfs system with 'format-zfs' (watch step 4.2 for see what he doing)
 
-***Script not work with RAID system for now***, you must do it manually...(step #3.3 ZRAID)
-Faster way, for activate swap '-s' and '-a' (set sector size to 4096, enable this for new disk):
+***Script not work with RAID system for now***, you have to do it manually...(step 3.3 - ZRAID)
 
-    # format-zfs -s -a -d /dev/disk/by-id/ata-ST9500*****_********-part3
+Faster way, for activate swap '-s' and '-a' (-a enable Advanced Disk, feature for new disk).
+
+    # format-zfs -s -a -d /dev/disk/by-id/ata-ST...-part3
 
 A more complete example with encrypted device can be:
 
     # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
-It enable swap 's', size it to '2G' with '-S 2G',  
+It enable swap '-s', -S '2G' for lenght of 2G,  
 '-a' enable Advanced format disk with (4096k Sector size hdd) 
 '-P' create Postgresql directory, 
 '-H' will create Home directory (/home/bob),  
-'-z' change name 'rpool' with 'zfsforninja' and '-d', u know :)  
+'-z' change name 'rpool' with 'zfsforninja'.
 
 Check format-zfs -h for more example.  
 
@@ -239,8 +255,8 @@ Check format-zfs -h for more example.
 3.4 - SSD (optional):
 
     # zpool add <pool name> \
-    log /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part1
-    cache /dev/disk/by-id/ata-KINGSTON_SMS200S360G_50026B72510FC8A5-part2
+    log /dev/disk/by-id/ata-KINGSTON...-part1
+    cache /dev/disk/by-id/ata-KINGSTON...-part2
 
 3.4 - SSD Mirror (=2 SSD) (optional):
 
@@ -253,7 +269,7 @@ Check format-zfs -h for more example.
 
     # format-zfs -H username -s -M -O -z nameOfZpoolCreated
     
-4.1 - If you found my script disgusting or you want customize you system, go!
+4.1 - If you found my script disgusting or you want customize you system, help you with somes link [arch](https://wiki.archlinux.org/index.php/ZFS), [gentoo](https://wiki.gentoo.org/wiki/ZFS).
 
 4.2 - My script 'format-zfs' do it if you enable all options:
 
@@ -264,10 +280,10 @@ Check format-zfs -h for more example.
     # zfs create -o setuid=off <pool name>/usr/src 
     # zfs create -o canmount=off -o exec=off -o setuid=off <pool name>/var
     # zfs create -o com.sun:auto-snapshot=false <pool name>/var/cache
-    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=diabled -o exec=on <pool name>/var/tmp
+    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=disabled -o exec=on <pool name>/var/tmp
     # zfs create <pool name>/home
     # zfs create -o exec=on -o mountpoint=/root <pool name>/home/root
-    # zfs create -o exec=on <pool name>/home/<you're user>
+    # zfs create -o exec=on <pool name>/home/<username>
     # zfs create <pool name>/opt
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql <pool name>/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql <pool name>/var/mysql
@@ -281,6 +297,7 @@ Ref: http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases
 For mongodb, actualy, i don't know what is the best...
 
 ## Step 5 - Populate the new system with stage3 gentoo. 
+
 5.1 - Change directory:
 
     # cd /mnt
@@ -961,41 +978,6 @@ For stop, systemd make a lott of time
     # systemctl daemon-reload
 
 ## Troubleshooting:
-
-### Your hardware
-Find device HDD - SDD - USB by-id:
-
-    # ls -l /dev/disk/by-id/
-    lrwxrwxrwx 1 root root  9  8 nov.  07:58 ata-KINGSTON_***********_**************** -> ../../sdb
-    lrwxrwxrwx 1 root root  9  8 nov.  07:58 ata-ST*********_******** -> ../../sda
-
-Find **uuid** with blkid: 
-
-    # blkid
-    /dev/sda2: LABEL="EFI" UUID="F32C-95A8" TYPE="vfat" PARTLABEL="EFI System" PARTUUID="be89d2b8-04be-4acb-956a-3145cf54a661"
-    /dev/sda3: LABEL="zpool" UUID="17065924834064799333" UUID_SUB="14552116868091272296" TYPE="zfs_member" PARTLABEL="Solaris root" PARTUUID="03899e87-0d4c-4647-a94d-601373e5b241"
-
-sda2 = "F32C-95A8"
-sda3 = "17065924834064799333"
-
-Find your network card with ip: 
-  
-    # ip a
-    1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1
-    2: enp3s0:<BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
-    link/ether **:**:**:**:**:** brd ff:ff:ff:ff:ff:ff
-    4: wlp2s0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000
-    link/ether **:**:**:**:**:** brd ff:ff:ff:ff:ff:ff
-
-enp3s0 is ethernet card, wlp2s0 is wifi card.
-
-[return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
-
-### Single or Hybrid install
-**Single disk install** = 1 device HDD format with 3 partitions, can be BIOS or UEFI.  
-**Hybrid install** = 1 usb key (minimum size of 1G) contain /boot partition + 1 device HDD contain ZFS system, can be BIOS or UEFI.  
-If you want encryption with luks, choose a hybrid install, usb key will contain unencrypted /boot or /boot/efi partition with gpg key.  
-[return top](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#introduction)
 
 ### Trouble for find what enable in kernel config
 A little example who can help:
