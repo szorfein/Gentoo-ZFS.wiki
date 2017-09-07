@@ -13,6 +13,7 @@ About this wiki, i assume than:
     # loadkeys fr-latin9
 
 *0.2* - If you don't have a network:  
+
 It will be necessary to identify your network card. This command line will help you: `# ip a`.  
 Ethernet card start with enpXXX and wifi wlpXXX.  
 In my case, my ethernet card has name enp3s0 and wifi card: wlp2s0.
@@ -83,7 +84,7 @@ For find if your system use BIOS or UEFI, do it:
 
     # ls /sys/firmware/efi/efivars
 
-If output contain anything, it's an UEFI system else a BIOS.
+If output contain somethings, it's an UEFI system else a BIOS.
 
 *2.1* - BIOS without encryption:
 
@@ -91,11 +92,13 @@ If output contain anything, it's an UEFI system else a BIOS.
 + partition 2 = BOOT partition (format later with EXT4)
 + partition 3 = ZFS.
 
-    # gdisk /dev/disk/by-id/ata-ST...
-    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
-    n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
-    w
+```sh
+# gdisk /dev/disk/by-id/ata-ST...
+n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
+n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+w
+```
 
 *2.1* - UEFI without encryption: 
 
@@ -103,43 +106,51 @@ If output contain anything, it's an UEFI system else a BIOS.
 + partition 2 = EFI-BOOT (format later with FAT32)
 + partition 3 = ZFS.
 
-    # gdisk /dev/disk/by-id/ata-ST9500*****_********
-    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
-    n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
-    w
+```sh
+# gdisk /dev/disk/by-id/ata-ST...
+n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
+n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+w
+ ```
 
 *2.1* - BIOS with encryption (we partition only a flash device here !!):
 
 + partition 1 = GPT.
 + partition 2 = Boot (EXT4 filesystem).
 
-    # gdisk /dev/disk/by-id/usb-090c...
-    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [enter], code [enter]
-    w
-    
+```sh
+# gdisk /dev/disk/by-id/usb-090c...
+n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+n # partition 2 [enter], from beginning [enter], [enter], code [enter]
+w
+```
+
 *2.1* - UEFI with encryption (we partition only a flash device here !!): 
 
 + partition 1 = GPT.
 + partition 2 = EFI (format with FAT32).
 + partition 3 = Boot (EXT4 filesystem).
 
-    # gdisk /dev/disk/by-id/usb-090c...
-    n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-    n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
-    n # partition 3 [enter], from beginning [enter], [enter], code [enter]
-    w
+```sh
+# gdisk /dev/disk/by-id/usb-090c...
+n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
+n # partition 3 [enter], from beginning [enter], [enter], code [enter]
+w
+```
 
 *2.2* - If you have SSD.
 
 + partition 1 = ZFS log device: 3-4G is enought.
 + partition 2 = ZFS cache (l2arc).
 
-    # gdisk /dev/disk/by-id/ata-KINGSTON...
-    n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
-    n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
-    w
+```sh
+# gdisk /dev/disk/by-id/ata-KINGSTON...
+n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
+n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
+w
+```
 
 ## Step 3 - Format HDD and create Dataset:
 
