@@ -12,7 +12,7 @@ Format EFI partition (part2) to FAT32.
 
     # mkfs.vfat -F32 -n GentooEfi /dev/disk/by-id/ata-ST...-part2
 
-Go to next [step](https://github.com/szorfein/Gentoo-ZFS/wiki/part-3-format-device#create-a-zpool), we create our zpool.
+Go to next [step](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system), we create our zpool.
 
 ## Encryption:
 

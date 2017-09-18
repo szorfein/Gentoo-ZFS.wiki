@@ -4,14 +4,16 @@ Change directory, zfs is alrealy mount to /mnt:
 
     # cd /mnt
 
-Download stage 3 with command an alias: `pullstage3` and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+Download stage 3 with command: `pullstage3` and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
-If you want control gpg signature and sha512 digest, download too:  
-stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
-stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
-**tips for download *.asc file with w3m, Shift + s and save buffer to: <NameOfChoice>**
+If you want to control the checksum and gpg signature, download too:  
+
++ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
++ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
+
+For download a .asc file with w3m, Shift + s and save buffer to: <NameOfChoice>**
     
     # sha512sum stage3-amd64-<release>.tar.bz2
     Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
@@ -79,7 +81,8 @@ Remount our boot partition on our new system:
 **UEFI:**
 
     # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
+    # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot/efi
+
 
 ## Configurations needed before chroot.
 
@@ -111,8 +114,21 @@ Control some variables from /mnt/etc/portage/make.conf:
 List of USE into /usr/portage/profile/use.desc.  
 List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
 
-**CFLAGS:** We configure CFLAGS after in chroot, step 8.7.  
-**Encrypt:** Need uncomment line USE="cryptsetup urandom device-mapper gcrypt" from /etc/portage/make.conf.
+**CFLAGS:** We configure CFLAGS in next step.
+
+**Non Encryption:** Need uncomment 2 lines:
+    
+    # vim /mnt/etc/portage/make.conf
+        USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+        ssl acl openssl gpg cracklib zlib lz4 ncurses"
+
+**Encryption:** Need uncomment 3 lines:
+
+    # vim /mnt/etc/portage/make.conf
+        # For secure and encrypted system
+        USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+        ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
+        ncurses device-mapper gnupg"
 
 Finally chroot, launch my script :)
 
