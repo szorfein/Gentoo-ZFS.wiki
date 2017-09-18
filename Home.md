@@ -2,7 +2,8 @@ Welcome to the Gentoo-ZFS wiki!
 
 #### Chapters
 
-- **[Step 1](https://github.com/szorfein/Gentoo-ZFS/wiki/part-1-prepare-the-ground)** - Prepare workstation.
-- **[Step 2](https://github.com/szorfein/Gentoo-ZFS/wiki/part-2-device-management)** - Device Management.
-- **[Step 3](https://github.com/szorfein/Gentoo-ZFS/wiki/part-3-prepare-system)** - Prepare system.
-- **[Step 4](https://github.com/szorfein/Gentoo-ZFS/wiki/part-4-configure)** - Configure.
+- **[Step 1](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-the-ground)** - Prepare workstation.
+- **[Step 2](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management)** - Create partitions.
+- **[Step 3](https://github.com/szorfein/Gentoo-ZFS/wiki/format)** - Format our partitions.
+- **[Step 4](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system)** - Add zpool and datasets.
+- **[Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system)** - Format partitions.

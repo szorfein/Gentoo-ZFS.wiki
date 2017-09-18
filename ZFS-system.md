@@ -1,0 +1,113 @@
+## Create a zpool.
+
+**With my script:** He create zpool and datasets.
+
+***Script not work with RAID system for now***, you have to do it manually...(Look bellow - ZRAID)
+
+A faster example bellow with argument '-s' [swap](https://en.wikipedia.org/wiki/Swap_partition) and '-a' [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
+
+    # format-zfs -s -a -d /dev/disk/by-id/ata-ST...-part3
+
+A more complete example with encrypted device can be:
+
+    # format-zfs -s -S 2G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
+
+It enable [swap](https://en.wikipedia.org/wiki/Swap_partition) '-s', -S '2G' with size of 2G,  
+'-a' enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
+'-H' will create Home directory (/home/bob),  
+'-z' change default name 'rpool' with 'zfsforninja'.
+
+Check format-zfs -h for more examples.  
+
+**Manually:**
+
+    # zpool create \
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 \
+    -O normalization=formD \
+    -O mountpoint=/ -O canmount=off \
+    -O xattr=sa -O acltype=posixacl \
+    -O devices=off -O setuid=off \
+    -R /mnt zfsforninja \
+    /dev/disk/by-id/ata-ST...
+
+With RAIDZ: (example with 4 disk here)
+
+    # zpool create \
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 \
+    -O normalization=formD \
+    -O mountpoint=/ -O canmount=off \
+    -O xattr=sa -O acltype=posixacl \
+    -O devices=off -O setuid=off \
+    -R /mnt <pool name> \
+    raidz \
+    /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KDGY \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
+    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
+
+### SSD:
+
+If you have one or more, add cache & log:
+
+    # zpool add zfsforninja \
+    log /dev/disk/by-id/ata-KINGSTON...-part1
+    cache /dev/disk/by-id/ata-KINGSTON...-part2
+
+SSD Mirror (2 SSD) (optional):
+
+    # zpool add zfsforninja \
+    log mirror <device-id-1>-part1 <device-id-2>-part1 \
+    cache mirror <device-id-1>-part2 <device-id-2>-part2
+  
+## Create Datasets.
+
+**if you have alrealy launch format-zfs**  
+You can go to next step, datasets are alrealy created.
+
+**with my script:**  
+If you want create all datasets with my script, it's possible with the arg -O, use as follow:
+
+    # format-zfs -H username -s -S 4G -O -H bob -z zfsforninja
+
+**manually:**  
+You can follow an example like this:
+
+Gentoo as root:
+
+    # zfs create -o mountpoint=none -o canmount=off zfsforninja/ROOT
+    # zfs create -o mountpoint=/ zfsforninja/ROOT/gentoo
+
+Add somes directory:
+
+    # zfs create -o canmount=off -o exec=off -o setuid=off zfsforninja/var
+    # zfs create -o exec=on -o setuid=on -o canmount=off zfsforninja/usr
+    # zfs create -o exec=on -o setuid=on zfsforninja/bin
+    # zfs create zfsforninja/opt
+
+    # zfs create -o setuid=off zfsforninja/usr/src 
+    # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
+    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=disabled -o exec=on zfsforninja/var/tmp
+
+Home directory:
+
+    # zfs create zfsforninja/home
+    # zfs create -o exec=on zfsforninja/home/<username>
+    # zfs create -o exec=on -o mountpoint=/root zfsforninja/home/root
+
+Databases: [refs](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases)
+
+    # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql zfsforninja/var/postgres  
+    # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql zfsforninja/var/mysql
+    
+Add swap:
+
+    # zfs create -V 4G -b $(getconf PAGESIZE) \
+    -o logbias=throughput -o sync=always \
+    -o primarycache=metadata \
+    -o com.sun:auto-snapshot=false zfsforninja/swap
+
+
+| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/part-1-prepare-the-ground) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-3-prepare-system) |
+|:--------------------------------|--------------------------------:|

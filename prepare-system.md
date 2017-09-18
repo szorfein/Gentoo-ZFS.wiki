@@ -1,10 +1,10 @@
-## Step 5 - Populate the new system with stage3 gentoo. 
+## Download stage3 of gentoo.
 
-5.1 - Change directory, zfs is alrealy mount to /mnt:
+Change directory, zfs is alrealy mount to /mnt:
 
     # cd /mnt
-t
-5.2 - Download stage 3 with command `pullstage3` alias and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+
+Download stage 3 with command an alias: `pullstage3` and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
@@ -24,37 +24,37 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
     gpg:          There is no indication that the signature belongs to the owner.
     Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
 
-5.2 - Extract
+## Extract stage3.
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
-5.3 - Delete files download with pullstage.
+Delete files download with pullstage.
 
     # rm stage3*
 
-## Step 6 - Export, import pool.
-6.1 - Change directory before:
+## Export and reimport our zpool.
+
+Change directory before:
 
     # cd
 
-6.2 - Non Encrypted device:
+**Non encrypted device:**
 
     # zpool export zfsforninja
     # zpool import -d /dev/disk/by-id -R /mnt zfsforninja
 
-6.2 - Encrypted file system:
-We rename device mapper now (<code>zpool status</code> for look actual name), we replace 'zfs_enc' with UUID value).  
-Create a variable UUID as bellow.
+**For encrypted:**
+
+We rename our devices now, we change our zfs_enc to UUID value.  
+Export our zpool and create a variable UUID as bellow.
 
     # zpool export zfsforninja
     # cryptsetup luksClose zfs_enc
-
     # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST...)
 
-Look if our variable contain something.
+Look if our variable contain been something.
 
     # echo $UUID
-
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST9500*****_******** $UUID
     # zpool import -R /mnt zfsforninja
@@ -68,45 +68,36 @@ And we've done with rename.
           zfsforninja 
               xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ONLINE 0 0 0
 
-## Step 7 - Mount boot partition now: 
-7.1 - If you have encrypted your system, umount your flash device.
+Remount our boot partition on our new system: 
 
     # umount /tmp/usb
 
-7.2 - BIOS no encrypted:
+**BIOS:**
 
     # mount /dev/disk/by-id/ata-ST...-part2 /mnt/boot
 
-
-
-7.2 - Single Disk UEFI:
+**UEFI:**
 
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
 
-7.3 - Activate normal swap ( unencrypted ):
+## Configurations needed before chroot.
 
-    # mkswap /dev/zvol/zfsforninja/swap
-    # swapon /dev/zvol/zfsforninja/swap
-
-7.3 - Encrypted swap will be activate later after booting.
-
-7.4 - Generate fstab with archlinux tool 'genfstab': 
+Generate fstab with archlinux tool 'genfstab': 
 
     # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
-## Step 8 - Clone my repository, configure system and Chroot:
-8.1 - Clone my config file for minimal system:
+Clone my repository for copy config files (else emerge will complain about dependencies :))
 
     # cd /mnt/root
     # git clone git://github.com/szorfein/Gentoo-ZFS.git
 
-8.2 - Copy files:
+Copy files:
 
     # cp -L /etc/resolv.conf /mnt/etc/
     # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/* /mnt/
 
-8.3 - Control some variable from /mnt/etc/portage/make.conf:
+Control some variables from /mnt/etc/portage/make.conf:
 
     # vim /mnt/etc/portage/make.conf
     MAKEOPTS="-j2" "-j1" if you have only 2G RAM.
@@ -120,15 +111,14 @@ And we've done with rename.
 List of USE into /usr/portage/profile/use.desc.  
 List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
 
-**CFLAGS**: We configure CFLAGS after in chroot, step 8.7.  
-**Encrypt**: Crypt system need to add use flag "cryptsetup urandom device-mapper gcrypt" from make.conf, alrealy present, just uncomment it and remove useless USE lines.
+**CFLAGS:** We configure CFLAGS after in chroot, step 8.7.  
+**Encrypt:** Need uncomment line USE="cryptsetup urandom device-mapper gcrypt" from /etc/portage/make.conf.
 
-8.4 - Chroot, launch my script :)
+Finally chroot, launch my script :)
 
     # cd /
     # tmux (or screen if you prefer ( highty recommend before chroot ))
     # gentoo-chroot /mnt
 
-
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/part-2-device-management) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-4-configure) |
+| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) |
 |:--------------------------------|--------------------------------:|
