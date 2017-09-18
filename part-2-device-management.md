@@ -1,5 +1,3 @@
-# Device Management.
-
 For this chapter and next, you will need to know your device name. All devices are in /dev/disk directory and you have 1 usefull commands to find them:
 
     # ls -l /dev/disk/by-id
@@ -34,7 +32,7 @@ Wipe a signature from a device.
     # wipefs -a /dev/disk/by-id/ata-ST...
     # wipefs -a /dev/disk/by-id/ata-KINGSTOM...
     # wipefs -a /dev/disk/by-id/usb-090c...
- 
+
 ## Clear all the datas.
 
 For a flash device (USB, SDD, MicroSD...)
@@ -46,13 +44,15 @@ For a HDD with random data:
 
     # dd if=/dev/urandom of=/dev/disk/by-id/ata-ST... status=progress
 
-## Partition without encryption.
+## Efi or not Efi.
 
 We need to know if your motherboard is compatible with UEFI. Launch this command:
 
     # ls /sys/firmware/efi/efivars
 
-If output contains something, it's an UEFI system else a BIOS.
+If the directory does not exist then you have a BIOS else it an UEFI.
+
+## Partition without encryption.
 
 **For BIOS:**
 
@@ -259,5 +259,5 @@ Check format-zfs -h for more example.
     cache mirror <device-id-1>-part2 <device-id-2>-part2
   
 
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/part-1-prepare-the-ground) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-3-prepare-system) |
+| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/part-1-prepare-the-ground) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-3-format-device) |
 |:--------------------------------|--------------------------------:|

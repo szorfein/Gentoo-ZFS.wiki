@@ -2,21 +2,19 @@
 
 About this wiki, i assume than:  
 
-+ You have boot on my custom iso and we're ready to start else look on [start page]((https://github.com/szorfein/Gentoo-ZFS).
++ You have boot on my custom iso and we're ready to start else look on [start page](https://github.com/szorfein/Gentoo-ZFS).
 + You have a little knowledge of linux or you must are very VERY motivated for have a clean system :).
 + And you must have somes time, follow this tutorial takes a few hours.
 
-### Prepare the ground.
-
 Ok, we start on a black screen and the shell awaits us :).  
 
-### Keyboard.
+## Keyboard.
 
 For non english, change your keyboard layout.
 
     # loadkeys fr
 
-### Network.
+## Network.
 
 Control that network work with a little `ping`.
 
@@ -56,9 +54,9 @@ For wifi:
 ---
 Your absolutly need a working connection for the next chapters, if you don't, post an [issue](https://github.com/szorfein/Gentoo-ZFS/issues).
 
-### Date.
+## Date.
 
-For than download work, the system date must be up to date.
+For than download,TOR and many things work fine, the system date must be correct.
 
     # date
 
@@ -69,7 +67,7 @@ date has format MMDDhhmmYYYY
 
 If you have changed the date, you must restart tor service.
 
-   # systemctl restart tor
+    # systemctl restart tor
 
 | [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-2-device-management) |
 |:--------------------------------|--------------------------------:|
