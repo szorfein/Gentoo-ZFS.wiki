@@ -6,4 +6,5 @@ Welcome to the Gentoo-ZFS wiki!
 - **[Step 2](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management)** - Create partitions.
 - **[Step 3](https://github.com/szorfein/Gentoo-ZFS/wiki/format)** - Format our partitions.
 - **[Step 4](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system)** - Add zpool and datasets.
-- **[Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system)** - Format partitions.
+- **[Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system)** - Prepare the chroot.
+- **[Step 6](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo)** - Install Gentoo.

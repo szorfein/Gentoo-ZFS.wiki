@@ -120,5 +120,5 @@ Finally chroot, launch my script :)
     # tmux (or screen if you prefer ( highty recommend before chroot ))
     # gentoo-chroot /mnt
 
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) |
 |:--------------------------------|--------------------------------:|

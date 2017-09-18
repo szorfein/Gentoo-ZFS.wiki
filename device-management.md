@@ -11,7 +11,7 @@ As you can see, i will use 3 devices:
 + ata-KINGSTOM... a little SSD for store ZFS LOG (zlog) and ZFS cache (l2arc)
 + usb-090c... a usb key for save our gpg key.
 
-Only the first disc is really necessary especially if you don't want encrypted anything.  
+Only the first disc is really necessary especially if you don't need encryption.  
 The ssd is optional but can improve the performance slightly.  
 The usb key is an obligation if you want to encrypt the system.
 

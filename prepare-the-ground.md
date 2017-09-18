@@ -69,5 +69,5 @@ If you have changed the date, you must restart tor service.
 
     # systemctl restart tor
 
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/part-2-device-management) |
+| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management) |
 |:--------------------------------|--------------------------------:|
