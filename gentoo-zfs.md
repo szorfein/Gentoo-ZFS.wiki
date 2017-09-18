@@ -194,7 +194,7 @@ We will create a key of 8192 Kb, (1024 * 8192 - 1 = 8388607 bytes).
 On my netbook, aes-xts-plain64 with lenght of 256 seem the best but  
 on an other computer, serpent-xts lenght 256 or 512 is better.
 
-*3.2d* - Encrypt Zfs disk with gpg key, you may need to change value of -h and -b argument.
+*3.2c* - Encrypt Zfs disk with gpg key, you may need to change value of -h and -b argument.
 
 An example with xts-plain-64:
 
@@ -216,11 +216,13 @@ Other example with serpent-xts-plain64:
 
 LuksOpen will create a ZFS encrypt into /dev/mapper/zfs_enc
 
-3.3 - Zpool, automatic way for create zfs system with 'format-zfs' (watch step 4.2 for see what he doing)
+3.3 - Create a root pool.
 
-***Script not work with RAID system for now***, you have to do it manually...(step 3.3 - ZRAID)
+3.3a - Automatic: with my format-zfs script. (watch step 4.2 for see what he doing)
 
-Faster way, for activate swap '-s' and '-a' (-a enable Advanced Disk, feature for new disk).
+***Script not work with RAID system for now***, you have to do it manually...(step 3.3c - ZRAID)
+
+A faster example bellow with argument '-s' (swap) and '-a' (advanced disk), is recommended here because many drives today have 4KiB (or larger) physical sectors, even though they present 512B logical sectors. Also, a future replacement drive may have 4KiB physical sectors (in which case ashift=12 is desirable) or 4KiB logical sectors (in which case ashift=12 is required).feature for new disk).
 
     # format-zfs -s -a -d /dev/disk/by-id/ata-ST...-part3
 
@@ -228,15 +230,27 @@ A more complete example with encrypted device can be:
 
     # format-zfs -s -S 2G -a -P -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
-It enable swap '-s', -S '2G' for lenght of 2G,  
-'-a' enable Advanced format disk with (4096k Sector size hdd) 
+It enable swap '-s', -S '2G' with space of 2G,  
+'-a' enable Advanced format disk with (4096 Sector size) 
 '-P' create Postgresql directory, 
 '-H' will create Home directory (/home/bob),  
 '-z' change name 'rpool' with 'zfsforninja'.
 
 Check format-zfs -h for more example.  
 
-3.3 - ZRAID: (example with 4 disk here)
+3.3b - Create a root pool manually.
+
+    # zpool create \
+    -o ashift=12 \
+    -O atime=off -O compression=lz4 \
+    -O normalization=formD \
+    -O mountpoint=/ -O canmount=off \
+    -O xattr=sa -O acltype=posixacl \
+    -O devices=off -O setuid=off \
+    -R /mnt zfsforninja \
+    /dev/disk/by-id/ata-ST...
+
+3.3c - Manual root pool with RAIDZ: (example with 4 disk here)
 
     # zpool create \
     -o ashift=12 \
@@ -252,19 +266,23 @@ Check format-zfs -h for more example.
     /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
     /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
 
-3.4 - SSD (optional):
+3.4 - SSD (optional), add cache & log:
 
-    # zpool add <pool name> \
+    # zpool add zfsforninja \
     log /dev/disk/by-id/ata-KINGSTON...-part1
     cache /dev/disk/by-id/ata-KINGSTON...-part2
 
 3.4 - SSD Mirror (=2 SSD) (optional):
 
-    # zpool add <pool name> \
-    log mirror <device-id-1> <device-id-2> \
-    cache mirror <device-id-1> <device-id-2>
+    # zpool add zfsforninja \
+    log mirror <device-id-1>-part1 <device-id-2>-part1 \
+    cache mirror <device-id-1>-part2 <device-id-2>-part2
   
-## Step 4 - Manual Dataset (Switch to [Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-5---populate-the-new-system-with-stage3-gentoo) if u have alrealy launch format-zfs)
+3.5 - Create datasets
+
+3.5a - Automatic, if you have alrealy launch format-zfs script, our datasets are gone, go to step4.
+
+3.5b - Manual Dataset (Switch to [Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-5---populate-the-new-system-with-stage3-gentoo) if u have alrealy launch format-zfs)
 4.1 - launch my script for create dataset if zpool is created manually (argument -O (argument -O)).
 
     # format-zfs -H username -s -M -O -z nameOfZpoolCreated
@@ -298,11 +316,23 @@ For mongodb, actualy, i don't know what is the best...
 
 ## Step 5 - Populate the new system with stage3 gentoo. 
 
-5.1 - Change directory:
+5.0 - Before downloading anything, double-check the correct time and date.
+
+    # date
+
+If need change, date has a format MMDDhhmmYYYY.
+
+    # date 091810432017
+
+If date has changed, you probably need to restart Tor too.
+
+    # systemctl restart tor
+
+5.1 - Change directory, zfs is alrealy mount to /mnt:
 
     # cd /mnt
-
-5.2 - Download stage 3 from 'pullstage3' and choose stage3-amd64-hardened+nomultilib-*.tar.bz2:
+t
+5.2 - Download stage 3 with command `pullstage3` alias and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
@@ -326,9 +356,9 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
-5.3 - Remove all files downloaded:
+5.3 - Delete files download with pullstage.
 
-    # rm stage3-amd64-hardened*
+    # rm stage3*
 
 ## Step 6 - Export, import pool.
 6.1 - Change directory before:
@@ -340,29 +370,44 @@ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc
     # zpool export zfsforninja
     # zpool import -d /dev/disk/by-id -R /mnt zfsforninja
 
-6.2 - Crypted device:  
-You can rename device mapper now (<code>zpool status</code> for look actual name), we replace 'zfs_enc' with UUID value).  
+6.2 - Encrypted file system:
+We rename device mapper now (<code>zpool status</code> for look actual name), we replace 'zfs_enc' with UUID value).  
 Create a variable UUID as bellow.
 
     # zpool export zfsforninja
-    # cryptsetup luksClose /dev/mapper/zfs_enc
+    # cryptsetup luksClose zfs_enc
 
-    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST9500*****_********)
+    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST...)
+
+Look if our variable contain something.
+
+    # echo $UUID
 
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST9500*****_******** $UUID
     # zpool import -R /mnt zfsforninja
 
+And we've done with rename.
+
+   # zpool status
+       pool: zfsforninja
+       state: ONLINE
+       ...
+          zfsforninja 
+              xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ONLINE 0 0 0
+
 ## Step 7 - Mount boot partition now: 
-7.1 - If used encryption before, umount device:
+7.1 - If you have encrypted your system, umount your flash device.
 
     # umount /tmp/usb
 
-7.2 - Single Disk and Hybrid BIOS:
+7.2 - BIOS no encrypted:
 
-    # mount /dev/disk/by-id/*-part2 /mnt/boot
+    # mount /dev/disk/by-id/ata-ST...-part2 /mnt/boot
 
-7.2 - Single Disk and Hybrid UEFI:
+
+
+7.2 - Single Disk UEFI:
 
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/*-part2 /mnt/boot/efi
