@@ -1,22 +1,32 @@
-## Step 9 - THE KERNEL (ZFS, GRSEC, ...shizo style): 
-
 During the last command work, we have time for compile the kernel.  
-Copy my config preconfigured with nftables - zfs and grsecurity **ONLY**:
+I have a config file for kernel preconfigured **ONLY** with:
+
++ [Nftables](https://wiki.gentoo.org/wiki/Nftables) 
++ [Zfs](https://wiki.gentoo.org/wiki/ZFS)
++ [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
++ [SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation)
+
+Copy to /usr/src/linux if need, (you can win somes time).
 
     # cp ~/root/config /usr/src/linux/.config
     # make oldconfig
 
-9.1 - General Options: 
+You can press Enter all times.
 
-**For beginners**: don't enable IDE, WIFI or LUKS if you don't use.  
-And do not remove anything !!
+### General options: 
+
+I will list the options to not miss to be able to reboot.  
+For more options like wifi, sound card, etc, look on [Gentoo Handbook](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide).  
+**For beginners**: don't disable any default options. He's alrealy a vanilla kernel.
+
+Ok, go to kernel sources directory.
 
     # cd /usr/src/linux
     # make menuconfig ( save - quit )
     # vim .config
 
-    // SATA disk support
-    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
+SATA disk support is alrealy enable.
+
     #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
 
     // OLD IDE support 
@@ -97,7 +107,7 @@ And do not remove anything !!
     CONFIG_PAX_XATTR_PAX_FLAGS=y
     CONFIG_GRKERNSEC_PROC_GID=666
     # CONFIG_GRKERNSEC_FIFO=n   (bspwm require FIFO in /tmp, i dont have try to enable)
-    # CONFIG_GRKERNSEC_EXECLOG (produce a lot of message, kill performance on little netbook)
+    # CONFIG_GRKERNSEC_EXECLOG=n (produce a lot of message, kill performance on little netbook)
     CONFIG_GRKERNSEC_TPE=y
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10

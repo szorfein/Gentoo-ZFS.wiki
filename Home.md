@@ -1,5 +1,8 @@
 Welcome to the Gentoo-ZFS wiki!
 
+This howto is under recontruction, i do test for add SELinux...  
+Wait a few day again :)
+
 #### Chapters
 
 - **[Step 1](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-the-ground)** - Prepare workstation.
@@ -8,3 +11,4 @@ Welcome to the Gentoo-ZFS wiki!
 - **[Step 4](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system)** - Add zpool and datasets.
 - **[Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system)** - Prepare the chroot.
 - **[Step 6](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo)** - Install Gentoo.
+- **[Step 7](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel)** - Kernel build.

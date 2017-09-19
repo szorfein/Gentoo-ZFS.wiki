@@ -65,7 +65,7 @@ Unmask hardened-sources, we going to install.
     # emerge -av sys-kernel/hardened-sources
 
 Next, install checkpolicy, policycoreutils and SELinux.  
-[SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation) our tell install selinux-base two times...
+Apparently, the official [tuto](https://wiki.gentoo.org/wiki/SELinux/Installation) asks us to install selinux-base two times...
 
     # emerge --ask -l checkpolicy policycoreutils
     # FEATURES="-selinux" emerge -l selinux-base
