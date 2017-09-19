@@ -68,5 +68,5 @@ LuksOpen will open our ZFS disk and will name it zfs_enc into /dev/mapper/.
 
 Next, we add zpool & datasets.
 
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) |
 |:--------------------------------|--------------------------------:|

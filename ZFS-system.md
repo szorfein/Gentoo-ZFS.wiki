@@ -2,7 +2,7 @@
 
 **With my script:** He create zpool and datasets.
 
-***Script not work with RAID system for now***, you have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid--z)
+***Script not work with RAID system for now***, you have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid-z))
 
 A faster example bellow with argument '-s' [swap](https://en.wikipedia.org/wiki/Swap_partition) and '-a' [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
 
@@ -111,5 +111,5 @@ Add swap:
     -o com.sun:auto-snapshot=false zfsforninja/swap
 
 
-| [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki/format) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/format) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system) |
 |:--------------------------------|--------------------------------:|

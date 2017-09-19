@@ -48,7 +48,7 @@ Now, 2 first lines, i need disable 'popcnt' and 'sse4.2' features.
     
     <return nothing, it's good we have finally found !>
 
-Now, in /etc/portage/make.conf:
+Now, in /etc/portage/make.conf: (always add -O2 pipe at the end)
 
     CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
     
@@ -58,18 +58,26 @@ Change profile, select `hardened/linux/amd64/no-multilib/selinux`
     # eselect profile set [number of hardened profile]
     # source /etc/profile
 
-Unmask hardened-sources (it will soon be finished :-()
+Unmask hardened-sources, we going to install.
 
     # mkdir -p /etc/portage/package.unmask
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
-
-Emerge kernel and you favorite editor file.
-
     # emerge -av sys-kernel/hardened-sources
+
+Next, install checkpolicy, policycoreutils and SELinux.  
+[SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation) our tell install selinux-base two times...
+
+    # emerge --ask -l checkpolicy policycoreutils
+    # FEATURES="-selinux" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
+
+Emerge you favorite editor file (vim, nano, emacs...).
+
     # emerge -av app-editors/vim
 
-8.9 - Emerge the first world: 
-Open a new windows with tmux - Ctrl + a + c. 
+Emerge the first world: 
+Open a new window with tmux - Ctrl + a + c. 
 
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 

@@ -63,14 +63,14 @@ Look if our variable contain been something.
 
 And we've done with rename.
 
-   # zpool status
-       pool: zfsforninja
-       state: ONLINE
-       ...
-          zfsforninja 
-              xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ONLINE 0 0 0
+    # zpool status
+        pool: zfsforninja
+        state: ONLINE
+        ...
+            zfsforninja 
+                xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ONLINE 0 0 0
 
-Remount our boot partition on our new system: 
+Remount our boot partition on new system: 
 
     # umount /tmp/usb
 
