@@ -14,65 +14,6 @@
 
     # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
-## Step 8 - Clone my repository, configure system and Chroot:
-8.1 - Clone my config file for minimal system:
-
-9.6 - Initrd with mkinitramfs-ll:
-    
-9.6a - Install my repository:
-
-    # emerge -av dev-vcs/git
-    # mkdir /usr/local/ninjatools
-    # emaint sync -r ninjatools 
-
-9.6b - Emerge mkinitramfs-ll:
-
-    # emerge -av "=mkinitramfs-ll-9999"
-
-9.6c - Install busybox into initramfs:
-
-    # cd /usr/share/mkinitramfs-ll/scripts
-    # ./busybox.sh
-
-For encrypted, you will need add gnupg too:
-    
-    # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
-
-9.6d - Configure initramfs: (add on the last line)
-
-Non Encrypted add this 
-    
-    # vim /etc/mkinitramfs.conf 
-    env="${env} root=<pool name> zfs=<UUID>"
-
-If you have an encrypted device:
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
-
-And ZRAID:
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID_1>,<UUID_2>,<UUID_3>,<UUID_4> luks=gpg:UUID=<UUID usb>:key.gpg
-    
-**Real example** for encrypted device (if you' are trouble)
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
-    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
-
-9.6e - Generate initramfs (both command should work for BIOS and UEFI):
-
-Non Encrypted device can generate initrd like it:
-
-    # mkinitramfs-ll.sh -k 4.7.10-hardened-r2 --hook=zfs --extension=img \
-    --compressor=none --keymap=fr-latin9 --font=ter-i14n
-
-And encrypted:
-
-    # mkinitramfs-ll.sh --luks --gpg -k 4.7.10-hardened-r2 --compressor=none \
-    --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
-
 ## Step 10 - Fstab:
 10.1 - Single Disk and Hybrid BIOS:  
 change boot partition argument with this:
@@ -285,46 +226,6 @@ ADD:
 REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
-
-## Step 12 - Grub:
-12.1 - Emerge grub:
-
-    # emerge -av grub
-
-12.2 - Control parameter for grub and /etc/mkinitramfs.conf:
-
-All install must have it for systemd:
-
-    # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd 
-
-12.3 - Single Disk and Hybrid BIOS: (enter full disk or external device, **No partition**)
-
-    # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
-    # grub-mkconfig -o /boot/grub/grub.cfg
-
-12.3 - Single disk and Hybrid UEFI (normally alrealy mount into /boot/efi):
-
-    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
-    --bootloader-id=gentoo
-    # grub2-mkconfig -o /boot/grub/grub.cfg
-
-12.4 - All command must ended by:
-
-    Installation finished. No error reported.
-
-Else boot will fail.
-
-If error concern UEFI, create entry manually with efibootmgr:
-
-    # mkdir -p /boot/efi/EFI/GENTOO
-    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
-
-    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
-    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
-
-If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.  
-Version of ZFS and SPL is not the same than from archiso.
 
 ## Step 13 - Create group, user:
 13.1 - Define group and create new user:

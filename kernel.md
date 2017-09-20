@@ -5,7 +5,7 @@ I have a config file for kernel preconfigured **ONLY** with:
 + [Zfs](https://wiki.gentoo.org/wiki/ZFS), [Ref1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh), [Ref2](https://github.com/zfsonlinux/zfs/issues/1757)
 + [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
 + [SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation)
-+ [Systemd](REF: https://cgit.freedesktop.org/systemd/systemd/tree/README)
++ [Systemd](https://cgit.freedesktop.org/systemd/systemd/tree/README)
 
 Copy to /usr/src/linux if need, (you can win somes time).
 
@@ -128,7 +128,7 @@ I show you a small example if this is your first time.
     btqca                   4565  1 hci_uart
     ...
  
-Ok, now you go in `/usr/src/linux`, open config file, and search that modules, they are prefixed by CONFIG_
+Ok, now you go in `/usr/src/linux`, open config file, and search these modules, they are prefixed by CONFIG_
 
     # cd /usr/src/linux
     # vim .config
