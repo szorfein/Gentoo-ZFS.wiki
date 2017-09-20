@@ -12,3 +12,4 @@ Wait a few day again :)
 - **[Step 5](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system)** - Prepare the chroot.
 - **[Step 6](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo)** - Install Gentoo.
 - **[Step 7](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel)** - Kernel build.
+- **[Step 8](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader)** - initrd & bootloader.

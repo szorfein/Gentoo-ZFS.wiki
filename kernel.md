@@ -1,10 +1,11 @@
 During the last command work, we have time for compile the kernel.  
 I have a config file for kernel preconfigured **ONLY** with:
 
-+ [Nftables](https://wiki.gentoo.org/wiki/Nftables) 
-+ [Zfs](https://wiki.gentoo.org/wiki/ZFS)
++ [Nftables](https://wiki.gentoo.org/wiki/Nftables), [Ref1](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources)
++ [Zfs](https://wiki.gentoo.org/wiki/ZFS), [Ref1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh), [Ref2](https://github.com/zfsonlinux/zfs/issues/1757)
 + [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
 + [SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation)
++ [Systemd](REF: https://cgit.freedesktop.org/systemd/systemd/tree/README)
 
 Copy to /usr/src/linux if need, (you can win somes time).
 
@@ -27,10 +28,8 @@ Ok, go to kernel sources directory.
 
 SATA disk support is alrealy enable.
 
-    #CONFIG_BLK_DEV_SR=y // only if u want to use CD/DVD drive
+If you use old disk, enable [IDE](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
 
-    // OLD IDE support 
-    // REF: https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide
     CONFIG_IDE=y
     CONFIG_IDE_GD=y
     CONFIG_IDE_GD_ATA=y
@@ -38,13 +37,18 @@ SATA disk support is alrealy enable.
     #CONFIG_BLK_DEV_IDECD=y // active only for CD/DVD drive
     CONFIG_IDE_GENERIC=y
 
-    // MICROSD support (driver depend of your computer)
+If you want to use a Cd/DVD drive:
+
+    CONFIG_BLK_DEV_SR=y
+
+If you wand MICROSD support:
+
     CONFIG_MMC=y
     CONFIG_MMC_BLOCK=y
     CONFIG_MEMSTICK=y
 
-    // CRYPT LUKS
-    // REF: https://wiki.gentoo.org/wiki/Dm-crypt
+If you use encryption, enable [LUKS](https://wiki.gentoo.org/wiki/Dm-crypt)
+
     CONFIG_DM_CRYPT=y
     CONFIG_CRYPTO_XTS=y
     CONFIG_CRYPTO_AES_X86_64=y
@@ -52,11 +56,14 @@ SATA disk support is alrealy enable.
     CONFIG_CRYPTO_SERPENT=y
     CONFIG_CRYPTO_SHA512=y
 
-    // NTFS - you will need to install sys-fs/ntfs3g too
+If want read and write on a NTFS filesystem, you will need to install `sys-fs/ntfs3g` too
+
     CONFIG_FUSE_FS=y
 
-    // UEFI - DON'T NEED FOR BIOS SYSTEM
-    // REF: https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt
+For FAT - only install sys-fs/dosfstools
+
+On recent computer, enable [UEFI](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt)
+
     CONFIG_RELOCATABLE=y
     CONFIG_EFI=y
     CONFIG_EFI_STUB=y
@@ -68,8 +75,8 @@ SATA disk support is alrealy enable.
     CONFIG_EFI_RUNTIME_WRAPPERS=y
     CONFIG_EFIVAR_FS=y
 
-    // WIFI
-    // REF: https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README
+For laptop, enable [Wifi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README)
+
     CONFIG_NET=y
     #CONFIG_CFG80211_DEFAULT_PS=n 
     CONFIG_CFG80211_WEXT=y
@@ -78,72 +85,79 @@ SATA disk support is alrealy enable.
     CONFIG_CRYPTO_AES=y
     CONFIG_CRYPTO_AES_X86_64=y
 
-    ------------ Alrealy Enable ----------------------
-    // Zfs 
-    // REF: https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh
-    // REF: https://github.com/zfsonlinux/zfs/issues/1757
-
-    // FAT - install sys-fs/dosfstools
-
-    // EXT4 Security flag
-
-    // Systemd
-    // REF: https://cgit.freedesktop.org/systemd/systemd/tree/README
-    // REF: https://wiki.gentoo.org/wiki/Systemd
-
-    // GPT alrealy enable
-    // mount ISO, alrealy enable
-
-    // NFTABLES - alrealy enable in my config
-    // REF: https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources  
-    // REF: https://wiki.gentoo.org/wiki/Nftables
-
-    // Grsecurity - alrealy enable in my config
-    // REF: https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart
-    // Change than i have make:
+Personal change that i made on Grsecurity:
 
     CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
     CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
     CONFIG_PAX_XATTR_PAX_FLAGS=y
     CONFIG_GRKERNSEC_PROC_GID=666
-    # CONFIG_GRKERNSEC_FIFO=n   (bspwm require FIFO in /tmp, i dont have try to enable)
-    # CONFIG_GRKERNSEC_EXECLOG=n (produce a lot of message, kill performance on little netbook)
+    CONFIG_GRKERNSEC_FIFO=n   (bspwm require FIFO in /tmp, i dont have try to enable)
+    CONFIG_GRKERNSEC_EXECLOG=n (produce a lot of message, kill performance on little netbook)
     CONFIG_GRKERNSEC_TPE=y
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10
-    --------------------------------------------------
 
-9.2 - Enable graphic Card too:
+### Enable graphic Card.
 
-9.2a - nvidia:  
+Nvidia:  
 [Nouveau](https://wiki.gentoo.org/wiki/Nouveau)  
 [nvidia-optimus](https://wiki.gentoo.org/wiki/NVIDIA/Optimus)  
 [Closed-source nvidia](https://wiki.gentoo.org/wiki/NVidia/nvidia-drivers)  
 
-9.2b - amd: (AMD has dropped the support for closed source fglrx)  
+Amd: (AMD has dropped the support for closed source fglrx)  
 [New GPU](https://wiki.gentoo.org/wiki/Amdgpu)  
 [Radeon](https://wiki.gentoo.org/wiki/Radeon)  
 
-9.2c - Intel:  
+Intel:  
 [Intel](https://wiki.gentoo.org/wiki/Intel)  
 
-9.3 - Launch a first 'make' necessary for compile zfs:
-When you have finish, (don't missed to enable network card, wifi, sound card, etc...).  
-If you are trouble for find what enable -> [howto_kernel](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#trouble-for-find-what-enable-in-kernel-config)
+### Other modules.
+
+For find what you need to compile, it depend of your computer. The archlinux system that is on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
+
+    # lsmod | less
+
+I show you a small example if this is your first time.
+
+    # lsmod
+    ...
+    iwlmvm                228237  0
+    iwlwifi               147295  1 iwlmvm
+    hci_uart               39048  0
+    btbcm                   7231  1 hci_uart
+    btqca                   4565  1 hci_uart
+    ...
+ 
+Ok, now you go in `/usr/src/linux`, open config file, and search that modules, they are prefixed by CONFIG_
+
+    # cd /usr/src/linux
+    # vim .config
+        CONFIG_IWLMVM=y
+        CONFIG_IWLWIFI=y
+        CONFIG_BT_HCIUART=y
+        CONFIG_BT_HCIUART_BCM=y
+        CONFIG_BT_HCIUART_QCA=y
+
+And voila, now you will have to be able to find the rest, look the official [guide](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide), it's a good resource.
+
+### Build Zfs.
+
+Launch a first 'make' necessary for compile zfs:
 
     # make
     
-9.3 - Time for build ZFS, work only with v6.5.8:
+Now, we will add ZFS, we must install the same version as this archlinux system otherwise you will not be able to restart.  
+To find the right version, open a new widows (with tmux, Ctrl + a + c):  
 
-    # env EXTRA_ECONF='--enable-linux-builtin' \
-    ebuild /usr/portage/sys-kernel/spl/spl-0.6.5.8.ebuild clean configure
-    # (cd /var/tmp/portage/sys-kernel/spl-0.6.5.8/work/spl-0.6.5.8 && \
-    ./copy-builtin /usr/src/linux)
-    # env EXTRA_ECONF='--with-spl=/usr/src/linux \
-    --enable-linux-builtin --with-spl-obj=/usr/src/linux' \
-    ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.6.5.8.ebuild clean configure
-    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.6.5.8/work/zfs-0.6.5.8/ && \
-    ./copy-builtin /usr/src/linux)
+    # pacman -Q | grep zfs
+        zfs-linux-lts 0.7.1...
+        
+We must install this version.
+
+    # env EXTRA_ECONF='--enable-linux-builtin' ebuild /usr/portage/sys-kernel/spl/spl-0.7.1.ebuild clean configure
+    # (cd /var/tmp/portage/sys-kernel/spl-0.7.1/work/spl-0.7.1 && ./copy-builtin /usr/src/linux)
+    # env EXTRA_ECONF='--with-spl=/usr/src/linux --enable-linux-builtin --with-spl-obj=/usr/src/linux' ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.7.1.ebuild clean configure
+    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.7.1/work/zfs-0.7.1/ && ./copy-builtin /usr/src/linux)
 
 After this, you just need to edit the kernel (AGAIN ^) for enable  
 CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
@@ -153,16 +167,17 @@ CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
     CONFIG_SPL=y
     CONFIG_ZFS=y
 
-    # emerge --oneshot --verbose =sys-fs/zfs-0.6.5.8
+    # emerge --oneshot --verbose "=sys-fs/zfs-0.7.1-r1"
 
-9.4 - Remake and install kernel:
+Remake a last make and install kernel:
 
     # make && make modules_install && make install
 
-9.5 - Install linux-firmware:
+Install linux-firmware:
 
     # emerge -av linux-firmware
 
+You can be happy, it was the hardest part.
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/configure-system) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) |
 |:--------------------------------|--------------------------------:|
