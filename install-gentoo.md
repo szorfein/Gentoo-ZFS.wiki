@@ -52,11 +52,7 @@ Now, in /etc/portage/make.conf: (always add -O2 pipe at the end)
 
     CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
     
-Change profile, select `hardened/linux/amd64/no-multilib/selinux`
-
-    # eselect profile list
-    # eselect profile set [number of hardened profile]
-    # source /etc/profile
+## Hardened sources.
 
 Unmask hardened-sources, we going to install.
 
@@ -64,26 +60,44 @@ Unmask hardened-sources, we going to install.
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
     # emerge -av sys-kernel/hardened-sources
 
-Next, install checkpolicy, policycoreutils and SELinux.  
-Apparently, the official [tuto](https://wiki.gentoo.org/wiki/SELinux/Installation) asks us to install selinux-base two times...
+If you have an error when you try to install hardened-source like `make.profile is not a symlink`, you need to reselect `hardened+nomultilib` profile.
 
-    # emerge --ask -l checkpolicy policycoreutils
-    # FEATURES="-selinux" emerge -l selinux-base
-    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
-    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
+    # eselect profile list
+    # eselect profile set (number of hardened+nomultilib)
+    # source /etc/profile && env-update
+    # emerge -av sys-kernel/hardened-sources
 
 Emerge you favorite editor file (vim, nano, emacs...).
 
     # emerge -av app-editors/vim
 
-Emerge the first world: 
+### SELinux. [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
+
+Next, install checkpolicy, policycoreutils and SELinux.
+
+    # emerge -avl checkpolicy policycoreutils
+    # FEATURES="-selinux" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
+
+### Emerge the world.
+
+Emerge the first world, we need remove `eudev` too: 
 Open a new window with tmux - Ctrl + a + c. 
 
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 
+    # emerge --unmerge eudev
     # emerge --ask --update --deep --newuse @world 
 
 And back to previous window - Ctrl + a + p.
+
+### Trouble 
+
+During world install, if Bash fail to compile because `/lib64/libreadline file format not recognied`, simply reinstall readline.
+
+    # emerge -av sys-libs/readline
+    # emerge --ask --update --deep --newuse @world 
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel) |
 |:--------------------------------|--------------------------------:|

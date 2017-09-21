@@ -14,3 +14,4 @@ Wait a few day again :)
 - **[Step 7](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel)** - Kernel build.
 - **[Step 8](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader)** - Initrd & bootloader.
 - **[Step 9](https://github.com/szorfein/Gentoo-ZFS/wiki/configure)** - Configure your system.
+- **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/after)** - After reboot.

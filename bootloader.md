@@ -33,12 +33,13 @@ If you have an encrypted device:
     # vim /etc/mkinitramfs.conf
     env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
 
-And ZRAID:
+And RAID-Z:
 
     # vim /etc/mkinitramfs.conf
     env="${env} root=<pool name> zfs=<UUID_1>,<UUID_2>,<UUID_3>,<UUID_4> luks=gpg:UUID=<UUID usb>:key.gpg
 
-**Real example** for encrypted device (if you' are trouble)
+For encrypted device, you need `cryptsetup luksUUID /dev/disk/by-id/ata...` value.  
+**Real example:** for encrypted device (if you' are trouble)
 
     # vim /etc/mkinitramfs.conf
     env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \

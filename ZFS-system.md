@@ -6,11 +6,11 @@
 
 A faster example bellow with argument '-s' [swap](https://en.wikipedia.org/wiki/Swap_partition) and '-a' [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
 
-    # format-zfs -s -a -d /dev/disk/by-id/ata-ST...-part3
+    # format-zfs -s -S 2G -a -d /dev/disk/by-id/ata-ST...-part3
 
 A more complete example with encrypted device can be:
 
-    # format-zfs -s -S 2G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
+    # format-zfs -s -S 4G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
 It enable [swap](https://en.wikipedia.org/wiki/Swap_partition) '-s', -S '2G' with size of 2G,  
 '-a' enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  

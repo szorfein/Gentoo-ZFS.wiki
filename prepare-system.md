@@ -103,13 +103,11 @@ Copy files:
 Control some variables from /mnt/etc/portage/make.conf:
 
     # vim /mnt/etc/portage/make.conf
-    MAKEOPTS="-j2" "-j1" if you have only 2G RAM.
-    USE="" 
-    LINGUAS=""
-    L10N=""
-    GRUB_PLATFORMS="" "pc" for bios, "efi-64" for uefi
-    CPU_FLAGS_X86=""
-    INPUT_DEVICES="" 
+    MAKEOPTS="-j3" # set '-j1' if you have only 2G RAM.
+    LINGUAS="fr fr_FR" # set you language
+    L10N="fr" 
+    GRUB_PLATFORMS="pc" # 'pc' for bios, 'efi-64' for uefi
+    INPUT_DEVICES="evdev" # add 'synaptics' for laptop.
 
 List of USE into /usr/portage/profile/use.desc.  
 List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/

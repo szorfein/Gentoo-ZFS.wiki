@@ -9,7 +9,8 @@ I have a config file for kernel preconfigured **ONLY** with:
 
 Copy to /usr/src/linux if need, (you can win somes time).
 
-    # cp ~/root/config /usr/src/linux/.config
+    # cd /usr/src/linux
+    # cp /root/config .config
     # make oldconfig
 
 You can press Enter all times.
@@ -142,7 +143,7 @@ And voila, now you will have to be able to find the rest, look the official [gui
 
 ### Build Zfs.
 
-Launch a first 'make' necessary for compile zfs:
+Launch a first `make` necessary for compile zfs:
 
     # make
     
