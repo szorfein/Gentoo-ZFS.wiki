@@ -43,7 +43,7 @@ For encrypted device, you need `cryptsetup luksUUID /dev/disk/by-id/ata...` valu
 
     # vim /etc/mkinitramfs.conf
     env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
-    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
+    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
 
 Generate initramfs both command bellow should work for BIOS and UEFI, you have need know your kernel version:
 
