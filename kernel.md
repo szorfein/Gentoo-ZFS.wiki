@@ -139,40 +139,27 @@ Ok, now you go in `/usr/src/linux`, open config file, and search these modules, 
         CONFIG_BT_HCIUART_BCM=y
         CONFIG_BT_HCIUART_QCA=y
 
-And voila, now you will have to be able to find the rest, look the official [guide](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide), it's a good resource.
+And voila, now you will have to be able to find the rest, look at the official [guide](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide).
 
-### Build Zfs.
+### ZFS
 
-Launch a first `make` necessary for compile zfs:
+Zfs require that:
 
-    # make
-    
-Now, we will add ZFS, we must install the same version as this archlinux system otherwise you will not be able to restart.  
-To find the right version, open a new widows (with tmux, Ctrl + a + c):  
+    # CONFIG_MODULE_COMPRESS=n
+    # CONFIG_ZLIB_INFLATE=m
+    # CONFIG_ZLIB_DEFLATE=m
 
-    # pacman -Q | grep zfs
-        zfs-linux-lts 0.7.1...
-        
-We must install this version.
-
-    # env EXTRA_ECONF='--enable-linux-builtin' ebuild /usr/portage/sys-kernel/spl/spl-0.7.1.ebuild clean configure
-    # (cd /var/tmp/portage/sys-kernel/spl-0.7.1/work/spl-0.7.1 && ./copy-builtin /usr/src/linux)
-    # env EXTRA_ECONF='--with-spl=/usr/src/linux --enable-linux-builtin --with-spl-obj=/usr/src/linux' ebuild /usr/portage/sys-fs/zfs-kmod/zfs-kmod-0.7.1.ebuild clean configure
-    # (cd /var/tmp/portage/sys-fs/zfs-kmod-0.7.1/work/zfs-0.7.1/ && ./copy-builtin /usr/src/linux)
-
-After this, you just need to edit the kernel (AGAIN ^) for enable  
-CONFIG_SPL, CONFIG_ZFS and emerge the zfs binaries.
-
-    # make menuconfig (save && quit)
-    # vim .config
-    CONFIG_SPL=y
-    CONFIG_ZFS=y
-
-    # emerge --oneshot --verbose "=sys-fs/zfs-0.7.1-r1"
-
-Remake a last make and install kernel:
+And finish by a:
 
     # make && make modules_install && make install
+
+### Install Zfs
+
+    # emerge -av spl zfs-kmod zfs
+
+You have to launch this command each time you recompile the kernel !!
+
+### Linux-firmware
 
 Install linux-firmware:
 

@@ -8,50 +8,38 @@ It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pe
 
     # emerge-webrsync
 
-### CFLAGS: REF - [CFLAGS](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
+### Configure your cpu flag [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
+
+The full list can be found with `cat /proc/cpuinfo` but we Install app-portage/cpuid2cpuflags:
+
+    # emerge -av app-portage/cpuid2cpuflags
+    # cpuid2cpuflags
+        CPU_FLAGS_X86: mmx mmxext sse sse2 sse3 sse4_1 ssse3
+
+And add the result to /etc/portage/make.conf
+
+    # echo "CPU_FLAGS_X86="mmx mmxext sse sse2 sse3 sse4_1 ssse3" >> /etc/portage/make.conf
+
+### Find -march and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
     
-    # touch native.cc march.cc
-    # gcc -fverbose-asm -march=native native.cc -S
-    # grep march native.s
-    options passed:    -D_GNU_SOURCE native.cc -march=core2 -mmmx -mno-3dnow
- 
-Replace core2 with you result:
+    # gcc -c -Q -march-native -help=target | grep march
+        -march= core2
 
-    # gcc -fverbose-asm -march=core2 march.cc -S
-    # sed -i 1,/options\ enabled/d march.s
-    # sed -i 1,/options\ enabled/d native.s
-    # diff march.s native.s
-    20.21c20,21
-    < # -mlong-double-80 -mmmx -mno-sse4 -mpush-args -mred-zone -msahf -msse
-    ...
-    ---
-    > # -mlong-double-80 -mmmx -mpush-arg -mred-zone -msahf -msse -msse2 -msse3
-    ...
+    # vim /etc/portage/make.conf
+        CFLAGS="-march=core2 -O2 -pipe"
 
-Look on the first line the flag -mno-sse4, (prefix mno = disable sse4), i need enable it (prefix -m).
+For further optimize:
 
-    # gcc -fverbose-asm -march=core2 -msse4 march.cc -S 
-    # sed -i 1,/options\ enabled/d march.s
-    # diff march.s native.s
-    21c21
-    < # -mlong-double-80 -mmmx -mpopcnt -mpush-args -mred-zone -msahf -msse
-    < # -msse2 -msse3 -msse4 -msse4.1 -msse4.2 -mssse3 -mtls-direct-seg-refs
-    ---
-    > # -mlong-double-80 -mmmx -mpush-args -mred-zone -msahf -msse -msse2 -msse3
-    > # -msse2 -msse3 -msse4.1 -mssse3 -mtls-direct-seg-refs
+    # gcc -### -march=native /usr/include/stdlib.h
+        ...
+        COLLECT_GCC_OPTIONS=
+            ...
+            "-march=core2" -mmx -mno-3dnow -msse -msse3 -msse3 -mno-see4a ...
 
-Now, 2 first lines, i need disable 'popcnt' and 'sse4.2' features.
+The result shows you everything that is enable or disable, everything begins with `-mxxx` means enable and `-mno-xxx disable`. In theory, we could add everything on the `CFLAGS=` line but sure sure this is useful.
 
-    # gcc -fverbose-asm -march=core2 -msse4 -mno-popcnt -mno-sse4.2 march.cc -S 
-    # sed -i 1,/options\ enabled/d march.s
-    # diff march.s native.s
-    
-    <return nothing, it's good we have finally found !>
+For more explains, go to [gentoo](https://wiki.gentoo.org/wiki/GCC_optimization).
 
-Now, in /etc/portage/make.conf: (always add -O2 pipe at the end)
-
-    CFLAG="-march=core2 -msse4 -mno-popcnt -mno-sse4.2 -O2 pipe"
-    
 ## Hardened sources.
 
 Unmask hardened-sources, we going to install.

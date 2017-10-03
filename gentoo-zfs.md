@@ -60,10 +60,6 @@ the tricks is to create a little script (1 line) in /etc/profile.d/swap.sh who s
 And swap will be activate when you log with any account.
 
 ## Step 11 - Configure locale and system:
-11.1 - Needed by systemd:
-
-    # ln -sf /proc/self/mounts /etc/mtab
-
 11.2 - Locale:
 
 List of timezone into /usr/share/zoneinfo/
@@ -147,18 +143,6 @@ Example with wifi:
     DNS=('8.8.8.8')
 
     # netctl enable wifi
-
-11.6 - Example of tools with systemd, install only what you need:
-
-    # emerge -av net-wireless/wpa_supplicant
-    # emerge -av dev-utils/dialog
-    # Emerge -av net-misc/dhcpcd
-    # emerge -av net-firewall/nftables
-    # emerge -av sys-fs/ntfs3g
-    # emerge -av sys-fs/dosfstools
-    # emerge -av app-admin/sudo
-
-11.7 - This section is purely optionnal ! just a lot of tips, next is if in a hurry [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
 
 **Multimedia flag**
 
@@ -252,12 +236,6 @@ REMOVE:
 Now than we can use systemd, we will add some services:
 
     # systemctl enable zfs.target
-
-For stop, systemd make a lott of time
-    
-    # vim /etc/systemd/system.conf
-    TimeoutStopUSec=30s
-    # systemctl daemon-reload
 
 
 ### References use for this wiki:

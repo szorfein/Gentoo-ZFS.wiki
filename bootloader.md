@@ -21,7 +21,7 @@ For encryption system, you will need add gnupg too:
     # cd /usr/share/mkinitramfs-ll/scripts
     # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
-9.6d - Configure initramfs: (add on the last line)
+Configure initramfs: (add on the last line)
 
 Non Encrypted add this
 
@@ -61,6 +61,7 @@ Set this version in command line on argument -k.
     # mkinitramfs-ll.sh --luks --gpg -k 4.9.24-hardened \
         --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
 
+
 ## GRUB
 
 Emerge grub:
@@ -86,7 +87,7 @@ For encryption, choose your USB key.
         --bootloader-id=gentoo
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-All command must ended by:
+All commands must ended by:
 
     Installation finished. No error reported.
 
@@ -100,8 +101,7 @@ If error concern UEFI, create entry manually with efibootmgr:
     # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
     initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
 
-If grub cry about <code>grub-probe with "error: unknown filesystem"</code>.
-Version of ZFS and SPL is not the same than from archiso.
+If grub is complaining about this error: `grub-probe with "error: unknown filesystem"`, this is because the versions of ZFS and SPL are different from the archiso.
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) |
 |:--------------------------------|--------------------------------:|

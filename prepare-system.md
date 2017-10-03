@@ -128,6 +128,8 @@ List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) 
         ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
         ncurses device-mapper gnupg"
 
+### Chroot
+
 Finally chroot, launch my script :)
 
     # cd /
