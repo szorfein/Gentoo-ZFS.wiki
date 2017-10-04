@@ -1,16 +1,29 @@
-##  Fstab, noauto:
+### Enable Swap
 
-For **BIOS** system, change boot partition argument with this:
+Unencrypted: 
 
-    # vim /etc/fstab
-    UUID=<UUID boot partition> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl 0 2
+    # mkswap -f /dev/zvol/zfsforninja/swap
+    # echo /dev/zvol/zfsforninja/swap none swap defaults 0 0 >> /etc/fstab
 
-For **UEFI:** 
+Crypted swap:
 
-    # vim /etc/fstab
-    UUID=<UUID boot partition> /boot/efi vfat noauto 0 2
+Cipher is sha256 or sha512, depend of what you have choice for your root:
 
-### Ram for compilation
+    # echo "cryptswap /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
+    # systemctl daemon-reload
+    # systemctl start systemd-cryptsetup@cryptswap1.service
+    # echo /dev/mapper/cryptswap none swap defaults 0 0 >> /etc/fstab
+
+Enable the swap:
+
+    # swapon -av
+
+### SELinux:
+
+We don't have enable SELinux for now, but we'll do it now...  
+
+
+### Use Ram for compilation
 
 If you own more than 4G of RAM, use in one part for compilation:
 
@@ -34,128 +47,14 @@ Some apps need to be compiled into HDD, because it uses more than 2G of Ram or a
 
 ## Systemd.
 
-Create a symlink to /etc/mtab.
-
-    # ln -sf /proc/self/mounts /etc/mtab
-
 Limit size for /tmp created by systemd, default uses half of all RAM, put one or two Giga, that's enough.
     
     # vim /etc/fstab
     tmpfs  /tmp  tmpfs  size=2G,nodev,noexec,nosuid,rootcontext=system_u:object_r:tmp_t  0 0
 
-## Configure locale and system:
-
-List of timezone into /usr/share/zoneinfo/
-
-    # echo "Europe/Paris" > /etc/timezone
-    # emerge --config sys-libs/timezone-data 
-    # ln -s /usr/share/zoneinfo/Region/City /etc/localtime
-
-    # vim /etc/locale.gen : (uncomment what u use)
-    fr_FR.UTF-8 UTF-8
-
-    # locale-gen
-
-    # vim /etc/locale.conf
-    LANG=fr_FR.UTF-8
-    LC_COLLATE=C
-
-    # env-update && source /etc/profile
-    # locale
-    
-Set console font, she are located in /usr/share/consolefonts:  
-(replace -m 8859-15 with 8859-1 for En)
-
-    # showconsolefont
-    # setfont ter-i14n -m 8859-15
-
-And fix it into file /etc/vconsole.conf.
-
-    # vim /etc/vconsole.conf
-    FONT=ter-i14n
-    FONT_MAP=8859-15
-    KEYMAP=fr-latin9
-
-Hostname: 
-
-    # echo ninjacreep > /etc/hostname
-    # vim /etc/hosts
-    127.0.0.1   ninjacreep.localdomain  ninjacreep
-
-if you don't have a real domain name (remove \O):
-
-    # vim /etc/issue
-    This is \n (\s \m \r) \t
-
-11.5 - Network:
-
-    # emerge -av netctl
-
-Example with ethernet:
-
-    # vim /etc/netctl/eth
-    Description="Ethernet Home"
-    Interface=enp1s0f2
-    Connection=ethernet
-    IP=static
-    Address=('192.168.1.33/24')
-    Gateway=('192.168.1.1')
-    DNS=('8.8.8.8')
-
-    # netctl enable eth
-
-Example with wifi:
-
-    # vim /etc/netctl/wifi
-    Description="Wifi Home"
-    Interface=wlp2s0
-    Connection=wireless
-    Security=wpa-configsection
-    WPAConfigSection=(
-        'ssid="openwrt"'
-        'psk=<code wifi here>'
-    )
-    IP=static
-    Address=('192.168.1.33/24')
-    Gateway=('192.168.1.1')
-    DNS=('8.8.8.8')
-
-    # netctl enable wifi
-
-11.6 - Example of tools with systemd, install only what you need:
-
-    # emerge -av net-wireless/wpa_supplicant
-    # emerge -av dev-utils/dialog
-    # Emerge -av net-misc/dhcpcd
-    # emerge -av net-firewall/nftables
-    # emerge -av sys-fs/ntfs3g
-    # emerge -av sys-fs/dosfstools
-    # emerge -av app-admin/sudo
-
 11.7 - This section is purely optionnal ! just a lot of tips, next is if in a hurry [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
 
-**Multimedia flag**
-
-If you use Xorg, add some global into USE flag from make.conf:
-    
-    # vim /etc/portage/make.conf
-    USE="X systemd udev infinality"
-
-**Preserved lib** 
-
-If emerge complain about preserved lib like bellow, Emerge gentoolkit
-
-    !!! existing preserved libs:
-    >>> package: dev-lang/python-3.4.5
-     *  - /usr/lib64/libpython3.4.so.1.0
-     *     used by /usr/lib64/python3.4/site/..............
-    
-install revdep-rebuild and rebuild library:
-
-    # emerge -av gentoolkit
-    # revdep-rebuild --library /usr/lib64/libpython3.4.so.1.0
-
-**Non-Root X:** 
+### Non-root X
 
 Add video card into /etc/portage/package.accept_keyword/system.
 
@@ -174,7 +73,35 @@ Add video card into /etc/portage/package.accept_keyword/system.
     SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
     ADMINS ALL=(ALL) ALL
 
-**Emerge and verification with gpg**
+### Infinality-Ultimate
+
+If you use Xorg, add some global into USE flag from make.conf:
+    
+    # vim /etc/portage/make.conf
+    USE="X systemd udev infinality"
+
+Emerge:
+
+    # emerge -av eselect-infinality
+    # emerge -av fontconfig-infinality infinality-ultimate-meta
+    
+Configure Fontconfig, find `52-infinality.conf` and remove all others flags:
+
+    # eselect fontconfig list
+    # eselect fontconfig enable <52-infinality-number>
+    # eselect fontconfig disable <all others>
+
+Configure Infinality
+
+    # eselect infinality list
+    # eselect infinality set <ultimate-free number>
+    # eselect lcdfilter list
+    # eselect lcdfilter set <ultimate number>
+
+
+And we'll done with this.
+
+### Emerge with GPG control.
 
     # emerge --ask app-crypt/gentoo-keys
 
@@ -188,7 +115,7 @@ Add video card into /etc/portage/package.accept_keyword/system.
     gpg > 4
     gpg > quit
 
-**Add 1 nice repository if you {need,want} security tools or remove it**
+### Add pentoo for security tools.
 
 ADD:
 
@@ -201,32 +128,12 @@ REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
 
-## Step 13 - Create group, user:
-13.1 - Define group and create new user:
-
-    # groupadd -g 666 procr
-    # useradd -m -G users,wheel,audio,video -s /bin/zsh user
-    # chown -R <user>:<user> /home/<user>
-    # gpasswd -a root procr
-    # gpasswd -a portage wheel
-
-13.2 - Define user password:
-
-    # passwd root
-    # passwd user
-
-## Step 14 - Reboot:
-
-    # umount /boot
-    # swapoff -v /dev/mapper/zvol/swap
-    # exit
-    # systemctl reboot
-
-## After reboot:
-Now than we can use systemd, we will add some services:
+### Enable zfs.target
 
     # systemctl enable zfs.target
 
+
+### Refs:
 
 https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
 https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
@@ -234,5 +141,5 @@ https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions
 https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/  
 and many many more...
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/) |
 |:--------------------------------|--------------------------------:|

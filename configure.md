@@ -1,4 +1,4 @@
-##  Fstab, noauto:
+## Fstab, noauto for encrypted disk
 
 For **BIOS** system, change boot partition argument with this:
 
@@ -15,11 +15,6 @@ For **UEFI:**
 Create a symlink to /etc/mtab.
 
     # ln -sf /proc/self/mounts /etc/mtab
-
-Limit size for /tmp created by systemd, default uses half of all RAM, put one or two Giga, that's enough.
-    
-    # vim /etc/fstab
-    tmpfs  /tmp  tmpfs  size=2G,nodev,noexec,nosuid,rootcontext=system_u:object_r:tmp_t  0 0
 
 ## Configure locale and system:
 
@@ -134,5 +129,5 @@ Define user password:
     # exit
     # systemctl reboot
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|
