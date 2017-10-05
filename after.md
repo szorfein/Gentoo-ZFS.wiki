@@ -18,10 +18,71 @@ Enable the swap:
 
     # swapon -av
 
-### SELinux:
+### SELinux, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
 
 We don't have enable SELinux for now, but we'll do it now...  
+So, if you don't have touch `/etc/selinux/config`, we have `SELINUX=permissive` and `SELINUXTYPE=strict`.
 
+    # mkdir /mnt/gentoo
+    # mount -o bind / /mnt/gentoo
+
+    # setfiles -r /mnt/gentoo /etc/selinux/strict/contexts/files/file_contexts /mnt/gentoo/dev
+    # setfiles -r /mnt/gentoo /etc/selinux/strict/contexts/files/file_contexts /mnt/gentoo/lib64
+    # umount /mnt/gentoo
+
+Relabel all the system:
+
+    # rlpkg -a -r
+
+And when he have finish, look what he have do with: `ls -lsZ /`.
+
+    drwxr-xr-x. root root system_u:object_r:bin_t ... bin
+    drwxr-xr-x. root root system_u:object_r:boot_t ... boot
+    drwxr-xr-x. root root system_u:object_r:device_t ... dev
+    ...
+
+A context has form like: User:Role:Type:Sensivity_Level, the user is a special SELinux user !  
+You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
+
+    # zfs list -o name,mountpoint,rootcontext
+
+        zfsforninja         /newroot        none     
+        zfsforninja/ROOT    none            none     
+        zfsforninja/bin     /newroot/bin    none     
+        ...
+
+I put what i have done, your mountpoint may be different, be carreful.
+
+ZFS:
+
+    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja
+    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja/ROOT
+    # zfs set rootcontext="system_u:object_r:root_t" zfsforninja/ROOT/gentoo
+    # zfs set rootcontext="system_u:object_r:bin_t" zfsforninja/bin
+    # zfs set rootcontext="system_u:object_r:home_root_t" zfsforninja/home
+    # zfs set rootcontext="staff_u:object_r:user_home_dir_t" zfsforninja/home/ninja
+    # zfs set rootcontext="root:object_r:user_home_dir_t" zfsforninja/home/root
+    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/opt
+    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/usr
+    # zfs set rootcontext="system_u:object_r:portage_ebuild_t" zfsforninja/usr/portage
+    # zfs set rootcontext="system_u:object_r:src_t" zfsforninja/usr/src
+    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var
+    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var/cache
+    # zfs set rootcontext="system_u:object_r:tmp_t" zfsforninja/var/tmp
+
+Edit your fstab too if you use encryption:
+
+    # vim /etc/fstab
+    system_u:object_r:boot_t
+
+Reboot and set SELinux boolean.
+
+    # setsebool -P global_ssp on
+
+Define an SELinux user:
+
+    # semanage login -a -s staff_u ninja
+    # restorecon -R -F /home/ninja
 
 ### Use Ram for compilation
 
@@ -45,14 +106,6 @@ Some apps need to be compiled into HDD, because it uses more than 2G of Ram or a
         dev-java/icedtea notmpfs.conf
         app-office/libreoffice notmpfs.conf
 
-## Systemd.
-
-Limit size for /tmp created by systemd, default uses half of all RAM, put one or two Giga, that's enough.
-    
-    # vim /etc/fstab
-    tmpfs  /tmp  tmpfs  size=2G,nodev,noexec,nosuid,rootcontext=system_u:object_r:tmp_t  0 0
-
-11.7 - This section is purely optionnal ! just a lot of tips, next is if in a hurry [Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/gentoo-zfs#step-12---grub).
 
 ### Non-root X
 
@@ -64,7 +117,7 @@ Add video card into /etc/portage/package.accept_keyword/system.
 
     # emerge -uDNav xorg-server
 
-**Sudo**:
+### Sudo
 
     # emerge -av sudo
     # vim /etc/sudoers
@@ -115,7 +168,7 @@ And we'll done with this.
     gpg > 4
     gpg > quit
 
-### Add pentoo for security tools.
+### Add or remove  pentoo for security tools.
 
 ADD:
 
