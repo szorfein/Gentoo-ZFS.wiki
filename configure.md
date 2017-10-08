@@ -129,5 +129,5 @@ Define user password:
     # exit
     # systemctl reboot
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux) |
 |:--------------------------------|--------------------------------:|

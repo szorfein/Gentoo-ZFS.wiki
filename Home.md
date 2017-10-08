@@ -13,4 +13,5 @@ Wiki ready, last complete 10032017.
 - **[Step 7](https://github.com/szorfein/Gentoo-ZFS/wiki/kernel)** - Kernel build.
 - **[Step 8](https://github.com/szorfein/Gentoo-ZFS/wiki/bootloader)** - Initrd & bootloader.
 - **[Step 9](https://github.com/szorfein/Gentoo-ZFS/wiki/configure)** - Configure your system.
-- **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/after)** - After reboot.
+- **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux)** - Configure SELinux.
+- **[Step 11](https://github.com/szorfein/Gentoo-ZFS/wiki/after)** - After reboot.

@@ -8,11 +8,13 @@ About this wiki, i assume than:
 
 Ok, we start on a black screen and the shell awaits us :).  
 
+
 ## Keyboard.
 
 For non english, change your keyboard layout.
 
     # loadkeys fr
+
 
 ## Network.
 
@@ -25,15 +27,14 @@ Control that network work with a little `ping`.
         2 packets transmitted, 2 received, 0% packet loss, time 1001ms
     
 
-If you have 100% packet loss,  
-it will be necessary to identify your network card. This command line will help you: `
+If you have 100% packet loss, it will be necessary to identify the network card. This command will help you: `
 
     # ip a
-        1: lo <LOOPBACK,UP,LOWER_UP> ...
+        1: lo <LOOPBACK,UP,LOWER_UP> mtu...
         ...
-        2: enp3s0
+        2: enp3s0: <BROADCAST,MULTICAST> mtu...
         ...
-        3: wlp5s2
+        3: wlp5s2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu
 
 Ethernet card start with enpXXX and wifi wlpXXX.  
 In my case, my ethernet card has name enp3s0 and wifi card: wlp5s2.
@@ -51,7 +52,7 @@ Or manually with ip tools:
 For wifi:
 
     # wifi-menu wlp2s0
----
+
 Your absolutly need a working connection for the next chapters, if you don't, post an [issue](https://github.com/szorfein/Gentoo-ZFS/issues).
 
 ## Date.
@@ -65,9 +66,10 @@ date has format MMDDhhmmYYYY
 
     # date 091811482017
 
-If you have changed the date, you must restart tor service.
+If you have changed the date, you must restart the tor service for the connection works.
 
     # systemctl restart tor
+
 
 | [< Home](https://github.com/szorfein/Gentoo-ZFS/wiki) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management) |
 |:--------------------------------|--------------------------------:|
