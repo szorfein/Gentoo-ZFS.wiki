@@ -1,13 +1,12 @@
 ( This page is under construction !!!! )
 
 
-### Launch service
+## Launch service
 
     # systemctl start auditd
     # systemctl enable auditd
 
-
-### SELinux, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
+## SELinux, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
 
 We don't have enable SELinux for now, but we'll do it now...  
 So, if you don't have touch `/etc/selinux/config`, we have `SELINUX=permissive` and `SELINUXTYPE=strict`.
@@ -69,8 +68,43 @@ Reboot and set SELinux boolean.
     # reboot
     # setsebool -P global_ssp on
 
+## Crate you own policy
 
-### Configure SELinux before set enforcing mode
+    # cd ~
+    # mkdir szor-selinux
+    # cp /usr/share/selinux/strict/include/Makefile ./
+    # vim szor.te
+      policy_module(szor,1.0)
+      type szor_t;
+    # make
+    # semodule -i szor.pp
+    # semodule -l 
+
+## Create a new SELinux user
+
+    # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
+    # cp /etc/selinux/strict/contexts/users/staff_u /etc/selinux/strict/contexts/users/selinux_u
+    # semanage login -a -s selinux_u ninja
+    # semanage login -m -s selinux_u root
+    # restorecon -FR -v /home/ninja
+    # restorecon -FR -v /root
+  
+Log out & log back.
+
+## Search Log
+
+    # aureport -a 
+    # ausearch -m avc |grep string
+
+## Gen automactic rules
+
+    # grep selinux_u /var/log/audit/audit.log |audit2allow -m szor_selinux_u > szor_selinux_u.te
+
+## Sudo doesn't work :-(
+
+We will enhance our module for authorize this.
+
+## Configure SELinux before set enforcing mode
 
 When SELinux is running in permissive mode, SELinux does not deny access, but denials are logged for actions that would have been denied if running in enforcing mode.  
 If you enforce mode now, systemd will break, you need set a permissive domains.
@@ -80,21 +114,15 @@ If you enforce mode now, systemd will break, you need set a permissive domains.
 + MLS is currently still considered experimental in Gentoo
 + So we will stay on `strict` (for now)
 
-### Disabling PTRACE
+## Disabling PTRACE
 
 The ptrace() system call allows one process to observe and control the execution of another process and change its memory and registers.  
 We use boolean with: 
 
     # setsebool -P deny_ptrace on
 
-
 ### User and sudo
 
-So, we need map our user into `staff_u` witch is a SELinux user for be able to access to portage and other admin task:
-
-    # semanage user -a -R "staff_r system_r sysadm_r" SELinux_u
-    # cp /etc/selinux/strict/contexts/users/staff_u /etc/selinux/strict/contexts/users/SELinux_user_u
-    # semanage login -a -s SELinux_user_u ninja
     # semanage user -m -R "staff_r sysadm_r system_r" root
 
 And reset a password !
@@ -103,7 +131,6 @@ And reset a password !
 
 After make your account, apply SELinux rules to your directory:
 
-    # restorecon -FR -v /home/ninja
 
 Log out and log back.
 
@@ -205,12 +232,34 @@ You need so create a new module for authorize this:
 ```
 And normally, your user log a correct context now after a log back.
 
+**Your Log file contain old entry**
+
+A simple reset of log file will help
+
+    # cat >/var/log/audit/audit.log
+    # systemctl start auditd
+
 **Bad Character** You need rebuild somes library:
 ```
 # emerge -av ncurses slang
 # revdep-rebuild --library libncurses.so.5
 # revdev-rebuild --library libslang.so.1
 ```
+
+### Syntax error at token constrain
+
+
+### Update gcc
+
+    # eselect gcc list
+    # eselect gcc set <number gcc-7>
+    # env-update && source /etc/profile
+    # emerge -av libtool
+    # revdep-rebuild --library 'libstdc++.so.6' -- --exclude gcc
+    # emerge -av sys-devel/libtool sys-devel/llvm sys-devel/clang
+    # emerge --ask --emptytree --verbose @system
+    # emerge --ask --emptytree --verbose @world
+
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|

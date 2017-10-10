@@ -1,4 +1,4 @@
-### Enable Swap
+## Enable Swap
 
 Unencrypted: 
 
@@ -9,17 +9,41 @@ Crypted swap:
 
 Cipher is sha256 or sha512, depend of what you have choice for your root:
 
-    # echo "cryptswap /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
+    # echo "cryptswap /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256,noearly" >> /etc/crypttab
+    # echo "/dev/mapper/cryptswap none swap sw 0 0" >> /etc/fstab
     # systemctl daemon-reload
-    # systemctl start systemd-cryptsetup@cryptswap1.service
-    # echo /dev/mapper/cryptswap none swap defaults 0 0 >> /etc/fstab
+    # systemctl start systemd-cryptsetup@cryptswap.service
 
 Enable the swap:
 
     # swapon -av
 
+## Crypsetup, backup your header
 
-### Use Ram for compilation
+If you have used crypsetup, we can backup the header just in case. You wont lost all your data.  
+First Determine the key size:
+
+    # cryptsetup luksDump /dev/mapper/dm-0 | grep Payload
+      Payload offset: 4040
+
+Second, determine sector size of your device:
+
+    # fdisk -l /dev/disk/by-id/ata-... | grep Sector
+       512 bytes / 512 bytes
+
+Finally, dump that with dd:
+
+    # dd if=/dev/disk/by-id/ata-... of=header-save.img bs=512 count=4040
+
+TODO: encrypt header with gpg:
+
+For Restore it:
+
+    # dd if=header-save.img of=/dev/disk/by-id/ata-... bs=512 count=4040
+
+Of course, a bad value here break all your device then be careful :)
+
+## Use Ram for compilation
 
 If you own more than 4G of RAM, use in one part for compilation:
 

@@ -6,17 +6,16 @@ About this wiki, i assume than:
 + You have a little knowledge of linux or you must are very VERY motivated for have a clean system :).
 + And you must have somes time, follow this tutorial takes a few hours.
 
-Ok, we start on a black screen and the shell awaits us :).  
+Ok, we start on a black screen and the shell awaits us :).
 
 
-## Keyboard.
+### Keyboard
 
 For non english, change your keyboard layout.
 
     # loadkeys fr
 
-
-## Network.
+### Network
 
 Control that network work with a little `ping`.
 
@@ -55,7 +54,7 @@ For wifi:
 
 Your absolutly need a working connection for the next chapters, if you don't, post an [issue](https://github.com/szorfein/Gentoo-ZFS/issues).
 
-## Date.
+### Date
 
 For than download,TOR and many things work fine, the system date must be correct.
 

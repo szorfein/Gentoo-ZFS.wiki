@@ -1,9 +1,11 @@
-For this chapter and next, you will need to know your device name. All devices are in /dev/disk directory and you have 1 usefull commands to find them:
+For this chapter and next, you will need to know your device name. All devices are in `/dev/disk` directory and you have one command to find them:
 
-    # ls -l /dev/disk/by-id
-    lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-ST... -> ../../sda
-    lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-KINGSTON... -> ../../sdb
-    lrwxrwxrwx 1 root root  9  7 sept. 15:03 usb-090c... -> ../../sdc
+```
+# ls -l /dev/disk/by-id
+  lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-ST... -> ../../sda
+  lrwxrwxrwx 1 root root  9  7 sept. 07:08 ata-KINGSTON... -> ../../sdb
+  lrwxrwxrwx 1 root root  9  7 sept. 15:03 usb-090c... -> ../../sdc
+```
 
 As you can see, i will use 3 devices:
 
@@ -44,6 +46,11 @@ For a HDD with random data:
 
     # dd if=/dev/urandom of=/dev/disk/by-id/ata-ST... status=progress
 
+For an older luks device, it will more fast than cat /dev/zero on device:
+
+    # cryptsetup open --type plain -d /dev/urandom /dev/disk/by-id/ata-... to_be_wiped
+    # cat /dev/zero > /dev/mapper/to_be_wiped
+
 ## Efi or not Efi.
 
 We need to know if your motherboard is compatible with UEFI. Launch this command:
@@ -54,7 +61,7 @@ If the directory does not exist then you have a BIOS else it an UEFI.
 
 ## Partition without encryption.
 
-**For BIOS:**
+### BIOS
 
 If you don't need encryption, we need 3 partitions:
 
@@ -64,15 +71,15 @@ If you don't need encryption, we need 3 partitions:
 
 And we format our disk with gdisk like this:
 
-```sh
+```
 # gdisk /dev/disk/by-id/ata-ST...
-n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
-n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
-w
+  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
+  n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+  w
 ```
 
-**For UEFI:**
+### UEFI
 
 UEFI need a special EFI-Boot partition that will be formatted with FAT32 otherwise it will not start.
 
@@ -80,56 +87,56 @@ UEFI need a special EFI-Boot partition that will be formatted with FAT32 otherwi
 + partition 2 = EFI-BOOT (format later with FAT32)
 + partition 3 = ZFS.
 
-```sh
+```
 # gdisk /dev/disk/by-id/ata-ST...
-n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
-n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
-w
+  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
+  n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+  w
  ```
 
 ## Partition for encrypted system.
 
 For encryption, we partition only the flash device (usb, microsd, ...).  
 
-**BIOS:** 
+### BIOS
 
 + partition 1 = GPT.
 + partition 2 = Boot (EXT4 filesystem).
 
-```sh
+```
 # gdisk /dev/disk/by-id/usb-090c...
-n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-n # partition 2 [enter], from beginning [enter], [enter], code [enter]
-w
+  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 2 [enter], from beginning [enter], [enter], code [enter]
+  w
 ```
 
-**UEFI:**
+### UEFI
 
 + partition 1 = GPT.
 + partition 2 = EFI (format with FAT32).
 
 The EFI partition will be a bit bigger to save our gpg key. You do what you want from the remaining free space.
 
-```sh
+```
 # gdisk /dev/disk/by-id/usb-090c...
-n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-n # partition 2 [enter], from beginning [enter], [+256M], code [EF00]
-w
+  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 2 [enter], from beginning [enter], [+256M], code [EF00]
+  w
 ```
 
-## SSD.
+## SSD
 
-If you own an ssd, we will use it to make a system cache and a little partition for log.
+If you have a ssd, we will use it to make a system cache and a little partition for log.
 
 + partition 1 = ZFS log device: 3-4G is enought.
 + partition 2 = ZFS cache (l2arc).
 
-```sh
+```
 # gdisk /dev/disk/by-id/ata-KINGSTON...
-n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
-n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
-w
+  n # partition 1 [enter], from beginning [enter], [+3G], code [BF07]
+  n # partition 2 [enter], from beginning [enter], [enter], code [BF08]
+  w
 ```
 
 | [< Prev](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-the-ground) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/format) |

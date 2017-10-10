@@ -8,7 +8,7 @@ It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pe
 
     # emerge-webrsync
 
-### Configure your cpu flag [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
+## Configure your cpu flag [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
 
 The full list can be found with `cat /proc/cpuinfo` but we Install app-portage/cpuid2cpuflags:
 
@@ -20,7 +20,7 @@ And add the result to /etc/portage/make.conf
 
     # echo "CPU_FLAGS_X86="mmx mmxext sse sse2 sse3 sse4_1 ssse3" >> /etc/portage/make.conf
 
-### Find -march and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
+## Find -march and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
     
     # gcc -c -Q -march-native -help=target | grep march
         -march= core2
@@ -40,7 +40,7 @@ The result shows you everything that is enable or disable, everything begins wit
 
 For more explains, go to [gentoo](https://wiki.gentoo.org/wiki/GCC_optimization).
 
-## Hardened sources.
+## Hardened sources
 
 Unmask hardened-sources, we going to install.
 
@@ -59,7 +59,7 @@ Emerge you favorite editor file (vim, nano, emacs...).
 
     # emerge -av app-editors/vim
 
-### SELinux. [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
+## SELinux [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
 
 Next, install checkpolicy, policycoreutils and SELinux.
 
@@ -68,7 +68,7 @@ Next, install checkpolicy, policycoreutils and SELinux.
     # FEATURES="-selinux -sesandbox" emerge -l selinux-base
     # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
 
-### Emerge the world.
+## Emerge the world.
 
 Emerge the first world, we need remove `eudev` too: 
 Open a new window with tmux - Ctrl + a + c. 
@@ -77,6 +77,11 @@ Open a new window with tmux - Ctrl + a + c.
     # source /etc/profile && env-update 
     # emerge --unmerge eudev
     # emerge --ask --update --deep --newuse @world 
+
+When install finish, delete older packages.
+
+    # emerge -av --depclean
+    # eclean -d distfiles
 
 And back to previous window - Ctrl + a + p.
 
