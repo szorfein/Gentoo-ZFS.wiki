@@ -1,32 +1,36 @@
-## Download stage3 of gentoo.
-
-Change directory, zfs is alrealy mount to /mnt:
+We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
     # cd /mnt
 
-Download stage 3 with command: `pullstage3` and choose the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+## Download and control
+
+For download the stage 3, i have make somes alias command: `pullstage-xxx`, choose your preffered text web browser and give the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
-If you want to control the checksum and gpg signature, download too:  
+If you want control the checksum and gpg signature, download too:  
 
 + stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
 + stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
 
-For download a .asc file with w3m, Shift + s and save buffer to: <NameOfChoice>**
+For download a .asc file with w3m, Shift + s and save buffer to `<file name>`
     
     # sha512sum stage3-amd64-<release>.tar.bz2
-    Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
-    # gpg --recv-key 0xBB572E0E2D182910
-    # gpg --verify stage3-amd64-*.tar.bz2.DIGESTS.asc
-    gpg: Signature made Fri 05 Dec 2014 02:42:44 AM CET
-    gpg:                using RSA key 0xBB572E0E2D182910
-    gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
-    gpg: WARNING: This key is not certified with a trusted signature!
-    gpg:          There is no indication that the signature belongs to the owner.
-    Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
 
-## Extract stage3.
+Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
+
+```
+# gpg --recv-key 0xBB572E0E2D182910
+# gpg --verify stage3-amd64-*.tar.bz2.DIGESTS.asc
+  gpg: Signature made Fri 05 Dec 2014 02:42:44 AM CET
+  gpg:                using RSA key 0xBB572E0E2D182910
+  gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
+  gpg: WARNING: This key is not certified with a trusted signature!
+  gpg:          There is no indication that the signature belongs to the owner.
+  Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
+```
+
+## Extract
 
     # tar xvjpf stage3-*.tar.bz2 --xattrs
 
@@ -34,43 +38,9 @@ Delete files download with pullstage.
 
     # rm stage3*
 
-## Export and reimport our zpool.
+## Mount boot
 
-Change directory before:
-
-    # cd
-
-**Non encrypted device:**
-
-    # zpool export zfsforninja
-    # zpool import -d /dev/disk/by-id -R /mnt zfsforninja
-
-**For encrypted:**
-
-We rename our devices now, we change our zfs_enc to UUID value.  
-Export our zpool and create a variable UUID as bellow.
-
-    # zpool export zfsforninja
-    # cryptsetup luksClose zfs_enc
-    # UUID=$(cryptsetup luksUUID /dev/disk/by-id/ata-ST...)
-
-Look if our variable contain been something.
-
-    # echo $UUID
-    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup --key-file=- \
-    luksOpen /dev/disk/by-id/ata-ST9500*****_******** $UUID
-    # zpool import -R /mnt zfsforninja
-
-And we've done with rename.
-
-    # zpool status
-        pool: zfsforninja
-        state: ONLINE
-        ...
-            zfsforninja 
-                xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx ONLINE 0 0 0
-
-Remount our boot partition on new system: 
+For encrypted system, you have to mount the boot partition on new system: 
 
     # umount /tmp/usb
 
@@ -83,8 +53,7 @@ Remount our boot partition on new system:
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot/efi
 
-
-## Configurations needed before chroot.
+## Configuration before chroot.
 
 Generate fstab with archlinux tool 'genfstab': 
 
@@ -128,7 +97,7 @@ List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) 
         ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
         ncurses device-mapper gnupg"
 
-### Chroot
+## Chroot
 
 Finally chroot, launch my script :)
 

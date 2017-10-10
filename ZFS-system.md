@@ -1,6 +1,6 @@
 Create our zpool.
 
-### With a script
+### With a script
 
 He create zpool and datasets.
 
@@ -73,7 +73,7 @@ You can go to next step, datasets are alrealy created.
 
 ### Else with my script
 
-If you want create all datasets with my script, it's possible with the arg -O ans -z which do match with ou zpool name:
+If you want create all datasets with my script, it's possible with the arg -O ans -z which do match with our zpool name:
 
     # format-zfs -H username -s -S 4G -O -H bob -z zfsforninja
 
