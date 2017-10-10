@@ -46,6 +46,7 @@ For an older luks device, it will a little faster than `cat /dev/zero` on device
 
     # cryptsetup open --type plain -d /dev/urandom /dev/disk/by-id/ata-... to_be_wiped
     # cat /dev/zero > /dev/mapper/to_be_wiped
+    # cryptsetup luksClose to_be_wiped
 
 ## Efi or not Efi.
 
