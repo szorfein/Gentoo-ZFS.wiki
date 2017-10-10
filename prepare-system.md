@@ -78,10 +78,10 @@ Control some variables from /mnt/etc/portage/make.conf:
     GRUB_PLATFORMS="pc" # 'pc' for bios, 'efi-64' for uefi
     INPUT_DEVICES="evdev" # add 'synaptics' for laptop.
 
-List of USE into /usr/portage/profile/use.desc.  
-List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into /usr/portage/profile/desc/
++ List of use flag possible are in `/mnt/usr/portage/profile/use.desc`.  
++ List for LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into `/mnt/usr/portage/profile/desc/`.
 
-**CFLAGS:** We configure CFLAGS in next step.
+**CFLAGS:** We configure CFLAGS in next chapter.
 
 **Non Encryption:** Need uncomment 2 lines:
     

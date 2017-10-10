@@ -50,20 +50,20 @@ Now that you know what to use, we will encrypt the disk that will host our ZFS s
 
 An example with xts-plain-64:
 
-    # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
     -c aes-xts-plain64 -h sha256 -b 256 \
     luksFormat /dev/disk/by-id/ata-ST...
 
-    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
 Other example with serpent-xts-plain64:
 
-    # gpg -q -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
     -c serpent-xts-plain64 -h sha512 -b 512 \
     luksFormat /dev/disk/by-id/ata-ST...
 
-    # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
+    # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
 LuksOpen will open our ZFS disk and name it `zfs_enc` into `/dev/mapper/`.

@@ -42,7 +42,7 @@ For a HDD with random data:
 
     # dd if=/dev/urandom of=/dev/disk/by-id/ata-ST... status=progress
 
-For an older luks device, it will a little faster than `cat /dev/zero` on device:
+For an older luks device:
 
     # cryptsetup open --type plain -d /dev/urandom /dev/disk/by-id/ata-... to_be_wiped
     # cat /dev/zero > /dev/mapper/to_be_wiped
