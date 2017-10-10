@@ -10,32 +10,28 @@ For this chapter and next, you will need to know your device name. All devices a
 As you can see, i will use 3 devices:
 
 + ata-ST... a HDD 2.5 for main ZFS system.  
-+ ata-KINGSTOM... a little SSD for store ZFS LOG (zlog) and ZFS cache (l2arc)
++ ata-KINGSTOM... a little SSD which will contain zlog and a zfs cache.
 + usb-090c... a usb key for save our gpg key.
 
 Only the first disc is really necessary especially if you don't need encryption.  
 The ssd is optional but can improve the performance slightly.  
 The usb key is an obligation if you want to encrypt the system.
 
-## Reset devices.
+## Reset devices
 
-Remove an old zfs system:
-
-    # zpool destroy zfsforninja        
-
-Destroy the GPT and MBR data structures.
+Destroy the GPT and MBR data structures with `sgdisk`.
 
     # sgdisk -Z /dev/disk/by-id/ata-ST...
     # sgdisk -Z /dev/disk/by-id/ata-KINGSTOM...
     # sgdisk -Z /dev/disk/by-id/usb-090c...
 
-Wipe a signature from a device.
+Wipe a signature from a device with `wipefs`.
 
     # wipefs -a /dev/disk/by-id/ata-ST...
     # wipefs -a /dev/disk/by-id/ata-KINGSTOM...
     # wipefs -a /dev/disk/by-id/usb-090c...
 
-## Clear all the datas.
+## Clear all datas.
 
 For a flash device (USB, SDD, MicroSD...)
 
@@ -46,7 +42,7 @@ For a HDD with random data:
 
     # dd if=/dev/urandom of=/dev/disk/by-id/ata-ST... status=progress
 
-For an older luks device, it will more fast than cat /dev/zero on device:
+For an older luks device, it will a little faster than `cat /dev/zero` on device:
 
     # cryptsetup open --type plain -d /dev/urandom /dev/disk/by-id/ata-... to_be_wiped
     # cat /dev/zero > /dev/mapper/to_be_wiped
