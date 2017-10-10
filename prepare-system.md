@@ -4,7 +4,7 @@ We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
 ## Download and control
 
-For download the stage 3, i have make somes alias command: `pullstage-xxx`, choose your preffered text web browser and give the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+For download the stage 3, i have make somes alias command: `pullstage-xxx`, choose your favorite text web browser and give the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
@@ -40,7 +40,7 @@ Delete files download with pullstage.
 
 ## Mount boot
 
-For encrypted system, you have to mount the boot partition on new system: 
+For encrypted system, umount flash device.
 
     # umount /tmp/usb
 
@@ -53,13 +53,13 @@ For encrypted system, you have to mount the boot partition on new system:
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot/efi
 
-## Configuration before chroot.
+## Configuration before chroot
 
-Generate fstab with archlinux tool 'genfstab': 
+Generate fstab with archlinux tool `genfstab`: 
 
     # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
-Clone my repository for copy config files (else emerge will complain about dependencies :))
+Clone my repository for copy config files, i have alrealy set the profile for use systemd and selinux. 
 
     # cd /mnt/root
     # git clone git://github.com/szorfein/Gentoo-ZFS.git
@@ -86,23 +86,23 @@ List of LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) 
 **Non Encryption:** Need uncomment 2 lines:
     
     # vim /mnt/etc/portage/make.conf
-        USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+      USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
         ssl acl openssl gpg cracklib zlib lz4 ncurses"
 
 **Encryption:** Need uncomment 3 lines:
 
     # vim /mnt/etc/portage/make.conf
-        # For secure and encrypted system
-        USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+      # For secure and encrypted system
+      USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
         ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
         ncurses device-mapper gnupg"
 
 ## Chroot
 
-Finally chroot, launch my script :)
+Finally chroot, open a terminal multiplexer and launch my script :)
 
     # cd /
-    # tmux (or screen if you prefer ( highty recommend before chroot ))
+    # tmux (or screen if you prefer)
     # gentoo-chroot /mnt
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/install-gentoo) |
