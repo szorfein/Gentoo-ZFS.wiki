@@ -14,7 +14,7 @@ Format EFI partition (part2) to FAT32.
 
 Go to next [step](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system), we create our zpool.
 
-## Encryption:
+## Encryption
 
 For encryption, we create one directory for mount the key:
 
@@ -66,7 +66,7 @@ Other example with serpent-xts-plain64:
     # gpg -d /tmp/usb/key.gpg 2>/dev/null | cryptsetup -v --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
-LuksOpen will open our ZFS disk and name it zfs_enc into `/dev/mapper/`.
+LuksOpen will open our ZFS disk and name it `zfs_enc` into `/dev/mapper/`.
 
 Next, we create our zpool and datasets.
 

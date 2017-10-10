@@ -1,10 +1,12 @@
-## Create a zpool.
+Create our zpool.
 
-**With my script:** He create zpool and datasets.
+### With a script
 
-***Script not work with RAID system for now***, you have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid-z))
+He create zpool and datasets.
 
-A faster example bellow with argument '-s' [swap](https://en.wikipedia.org/wiki/Swap_partition) and '-a' [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
+***Script not work with RAID system for now***, but may create our dataset after. You have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid-z))
+
+A faster example bellow with argument `-s` [swap](https://en.wikipedia.org/wiki/Swap_partition) and `-a` [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
 
     # format-zfs -s -S 2G -a -d /dev/disk/by-id/ata-ST...-part3
 
@@ -12,14 +14,14 @@ A more complete example with encrypted device can be:
 
     # format-zfs -s -S 4G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
-It enable [swap](https://en.wikipedia.org/wiki/Swap_partition) '-s', -S '2G' with size of 2G,  
-'-a' enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
-'-H' will create Home directory (/home/bob),  
-'-z' change default name 'rpool' with 'zfsforninja'.
++ '-s' enable [swap](https://en.wikipedia.org/wiki/Swap_partition), with a size of 2G -S '2G',  
++ '-a' enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
++ '-H' will create Home directory (/home/bob),  
++ '-z' change default name 'rpool' to 'zfsforninja'.
 
 Check format-zfs -h for more examples.  
 
-### Manually:
+### Manually
 
     # zpool create \
     -o ashift=12 \
@@ -31,7 +33,7 @@ Check format-zfs -h for more examples.
     -R /mnt zfsforninja \
     /dev/disk/by-id/ata-ST...
 
-### RAID-Z:
+## RAID-Z
 
 An example with 4 disks:
 
@@ -49,7 +51,7 @@ An example with 4 disks:
     /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
     /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
 
-### SSD:
+## SSD
 
 If you have one or more, add cache & log:
 
@@ -63,18 +65,21 @@ SSD Mirror (2 SSD) (optional):
     log mirror <device-id-1>-part1 <device-id-2>-part1 \
     cache mirror <device-id-1>-part2 <device-id-2>-part2
   
-## Create Datasets.
+## Create datasets
 
 **if you have alrealy launch format-zfs**  
+
 You can go to next step, datasets are alrealy created.
 
-**with my script:**  
-If you want create all datasets with my script, it's possible with the arg -O, use as follow:
+### Else with my script
+
+If you want create all datasets with my script, it's possible with the arg -O ans -z which do match with ou zpool name:
 
     # format-zfs -H username -s -S 4G -O -H bob -z zfsforninja
 
-**manually:**  
-You can follow an example like this:
+### Else manually
+
+You can follow an example like this (this is what the script done), of course, replace `zfsfornija` with that you want:
 
 Gentoo as root:
 
@@ -92,7 +97,7 @@ Add somes directory:
     # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
     # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=disabled -o exec=on zfsforninja/var/tmp
 
-Home directory:
+Home directory, you can create root behind:
 
     # zfs create zfsforninja/home
     # zfs create -o exec=on zfsforninja/home/<username>
@@ -103,13 +108,15 @@ Databases: [refs](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databas
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql zfsforninja/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql zfsforninja/var/mysql
     
-Add swap:
+Add swap with a size of 4G and zle as compression (this is the more lighter):
 
     # zfs create -V 4G -b $(getconf PAGESIZE) \
+    -o compression=lze \
     -o logbias=throughput -o sync=always \
-    -o primarycache=metadata \
+    -o primarycache=metadata -o secondarycache=none \
     -o com.sun:auto-snapshot=false zfsforninja/swap
 
+Next, we chroot for install gentoo.
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/format) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system) |
 |:--------------------------------|--------------------------------:|
