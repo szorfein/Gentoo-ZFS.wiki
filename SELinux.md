@@ -1,14 +1,17 @@
 ( This page is under construction !!!! )
 
-## Launch service
+## Audit service
 
     # systemctl start auditd
     # systemctl enable auditd
 
-## SELinux, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
+## Ralabel whole system, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
 
-We don't have enable SELinux for now, but we'll do it now...  
-So, if you don't have touch `/etc/selinux/config`, we have `SELINUX=permissive` and `SELINUXTYPE=strict`.
+So, if you don't have touch `/etc/selinux/config`, we have 
++ `SELINUX=permissive` 
++ `SELINUXTYPE=strict`
+
+First, labelize `/dev` and `/lib64`.
 
     # mkdir /mnt/gentoo
     # mount -o bind / /mnt/gentoo
@@ -17,18 +20,43 @@ So, if you don't have touch `/etc/selinux/config`, we have `SELINUX=permissive` 
     # setfiles -r /mnt/gentoo /etc/selinux/strict/contexts/files/file_contexts /mnt/gentoo/lib64
     # umount /mnt/gentoo
 
-Relabel all the system:
+Relabel the rest.
 
     # rlpkg -a -r
 
-And when he have finish, look what he have do with: `ls -lsZ /`.
+And when he terminate, look new permission with: `ls -lsZ /`.
 
     drwxr-xr-x. root root system_u:object_r:bin_t ... bin
     drwxr-xr-x. root root system_u:object_r:boot_t ... boot
     drwxr-xr-x. root root system_u:object_r:device_t ... dev
     ...
 
-A context has form like: User:Role:Type:Sensivity_Level, the user is a special SELinux user !  
+A context has form like: `User:Role:Type:Sensivity_Level`, the user `system_u` is a special SELinux user !  
+
+## SELinux user
+
+    # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
+    # cp /etc/selinux/strict/contexts/users/staff_u /etc/selinux/strict/contexts/users/selinux_u
+    # semanage login -a -s selinux_u ninja
+    # semanage login -m -s selinux_u root
+    # restorecon -FR -v /home/ninja
+    # restorecon -FR -v /root
+  
+Reboot the system.
+
+## Flags
+
+    # setsebool -P global_ssp on
+
+Disabling PTRACE
+
+The ptrace() system call allows one process to observe and control the execution of another process and change its memory and registers.  
+We use boolean with: 
+
+    # setsebool -P deny_ptrace on
+
+## ZFS Label
+
 You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
 
     # zfs list -o name,mountpoint,rootcontext
@@ -64,9 +92,6 @@ Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r
 
 Reboot and set SELinux boolean.
 
-    # reboot
-    # setsebool -P global_ssp on
-
 ## Crate you own policy
 
     # cd ~
@@ -79,17 +104,6 @@ Reboot and set SELinux boolean.
     # semodule -i szor.pp
     # semodule -l 
 
-## Create a new SELinux user
-
-    # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
-    # cp /etc/selinux/strict/contexts/users/staff_u /etc/selinux/strict/contexts/users/selinux_u
-    # semanage login -a -s selinux_u ninja
-    # semanage login -m -s selinux_u root
-    # restorecon -FR -v /home/ninja
-    # restorecon -FR -v /root
-  
-Log out & log back.
-
 ## Search Log
 
     # aureport -a 
@@ -98,10 +112,6 @@ Log out & log back.
 ## Gen automactic rules
 
     # grep selinux_u /var/log/audit/audit.log |audit2allow -m szor_selinux_u > szor_selinux_u.te
-
-## Sudo doesn't work :-(
-
-We will enhance our module for authorize this.
 
 ## Configure SELinux before set enforcing mode
 
@@ -112,26 +122,6 @@ If you enforce mode now, systemd will break, you need set a permissive domains.
 + It's not recommanded to enable MLS when using X [ref](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/selinux_users_and_administrators_guide/mls).
 + MLS is currently still considered experimental in Gentoo
 + So we will stay on `strict` (for now)
-
-## Disabling PTRACE
-
-The ptrace() system call allows one process to observe and control the execution of another process and change its memory and registers.  
-We use boolean with: 
-
-    # setsebool -P deny_ptrace on
-
-### User and sudo
-
-    # semanage user -m -R "staff_r sysadm_r system_r" root
-
-And reset a password !
-
-    # passwd ninja
-
-After make your account, apply SELinux rules to your directory:
-
-
-Log out and log back.
 
 ### Troubleshoot
 
@@ -160,7 +150,7 @@ If you need delete this user:
 
     # userdel -Z -r ninja
     # semanage login -d ninja
-    # semanage user -d SELinux_user_u
+    # semanage user -d selinux_u
 
 Create an new user:
 
@@ -244,9 +234,6 @@ A simple reset of log file will help
 # revdep-rebuild --library libncurses.so.5
 # revdev-rebuild --library libslang.so.1
 ```
-
-### Syntax error at token constrain
-
 
 ### Update gcc
 
