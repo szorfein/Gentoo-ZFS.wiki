@@ -1,42 +1,46 @@
-## Fstab, noauto for encrypted disk
+## Fstab
 
-For **BIOS** system, change boot partition argument with this:
+We must set `noauto` for encrypted disk cause we are supposed remove the usb key after boot.
 
-    # vim /etc/fstab
-    UUID=<UUID boot partition> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl 0 2
-
-For **UEFI:** 
+**BIOS:** change boot partition argument with this:
 
     # vim /etc/fstab
-    UUID=<UUID boot partition> /boot/efi vfat noauto 0 2
+      UUID=<UUID boot partition> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl 0 2
 
-## Systemd.
+**UEFI:** 
+
+    # vim /etc/fstab
+      UUID=<UUID boot partition> /boot/efi vfat noauto 0 2
+
+## Systemd
 
 Create a symlink to /etc/mtab.
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-## Configure locale and system:
+Add use flags `udev` to `/etc/portage/make.conf`
 
-List of timezone into /usr/share/zoneinfo/
+    # vim /etc/portage/make.conf
+      USE="... udev"
 
-    # echo "Europe/Paris" > /etc/timezone
-    # emerge --config sys-libs/timezone-data 
-    # ln -s /usr/share/zoneinfo/Region/City /etc/localtime
+    # emerge -avDN @world
 
-    # vim /etc/locale.gen : (uncomment what u use)
-    fr_FR.UTF-8 UTF-8
+## Locale and time
+
+    # ln -sf /usr/share/zoneinfo/Region/City /etc/localtime
+    # echo "fr_FR.UTF-8 UTF-8" >> /etc/locale.gen
+    # echo "LANG=fr_FR.UTF-8" >> /etc/locale.conf
+    # echo "LC_COLLATE=C" >> /etc/locale.conf
 
     # locale-gen
-
-    # vim /etc/locale.conf
-    LANG=fr_FR.UTF-8
-    LC_COLLATE=C
 
     # env-update && source /etc/profile
     # locale
     
-Set console font, she are located in /usr/share/consolefonts:  
+## Console font
+
+Console font are located in /usr/share/consolefonts:  
+
 (replace -m 8859-15 with 8859-1 for En)
 
     # showconsolefont
@@ -45,22 +49,21 @@ Set console font, she are located in /usr/share/consolefonts:
 And fix it into file /etc/vconsole.conf.
 
     # vim /etc/vconsole.conf
-    FONT=ter-i14n
-    FONT_MAP=8859-15
-    KEYMAP=fr-latin9
+      FONT=ter-i14n
+      FONT_MAP=8859-15
+      KEYMAP=fr-latin9
 
-## Hostname: 
+## Hostname
 
-    # echo ninjacreep > /etc/hostname
-    # vim /etc/hosts
-    127.0.0.1   ninjacreep.localdomain  ninjacreep
+    # echo "myhostname" > /etc/hostname
+    # echo "127.0.0.1 myhostname.localdomain myhostname" >> /etc/hosts
 
-if you don't have a real domain name (remove \O):
+if you don't have a domain name, remove `\O` to `/etc/issue`:
 
     # vim /etc/issue
     This is \n (\s \m \r) \t
 
-## Network:
+## Network
 
     # emerge -av netctl
 
@@ -108,7 +111,7 @@ Some apps that can be usefull:
     # emerge -av app-admin/sudo
     # emerge -av app-shells/zsh
 
-## Create group, user:
+## User and Group
 
 Define group and create new user:
 
@@ -123,7 +126,7 @@ Define user password:
     # passwd root
     # passwd user
 
-## Reboot:
+## Reboot
 
     # umount /boot
     # exit
