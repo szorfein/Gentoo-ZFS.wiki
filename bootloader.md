@@ -1,3 +1,14 @@
+## SELinux [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
+
+Before install `mkinitramfs-ll` which will install `SELinux` as a naughty, we prepare this installation.
+
+    # emerge -avl checkpolicy policycoreutils
+    # FEATURES="-selinux" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
+
+If package `libsemanage` fail to compile, u have to relaunch it (`# emerge -av libsemanage`).
+
 ## Mkinitramfs-ll
 
 So, we going to install mkinitramfs-ll from my [repository](https://github.com/szorfein/ninjatools). For that, we need git for be able to synchronise.
@@ -8,59 +19,77 @@ So, we going to install mkinitramfs-ll from my [repository](https://github.com/s
 
 Emerge mkinitramfs-ll:
 
-    # emerge -av "=mkinitramfs-ll-9999"
+    # emerge -av mkinitramfs-ll
 
-Install busybox into mkinitramfs directory:
+Dont worry about error with `CONFIG_ZFS`, this will not be a problem.  
+
+## Static binary
+
+Install busybox into mkinitramfs directory (static install):
 
     # cd /usr/share/mkinitramfs-ll/scripts
-    # script requiert to USE="-pam" cause non compatible with static
     # ./busybox.sh
 
-For encryption system, you will need add gnupg too:
+For encryption system, you will need add gnupg (static too):
 
     # cd /usr/share/mkinitramfs-ll/scripts
     # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
-Configure initramfs: (add on the last line)
+## mkinitramfs.conf
 
-Non Encrypted add this
+Now, you have to edit `/etc/mkinitramfs.conf`, unless you have a better solution, we've create two variables for store UUID of our disk.
+
+    # disk1=$(blkid /dev/disk/by-id/ata-... |awk '{print $2}')
+    
+For encryption, add our usb key too (partition 2): (for usb which contain a partition, this is `awk '{print $3}')
+
+    # usb1=$(blkid /dev/disk/by-id/usb-...-part2 |awk '{print $3}')
+
+Control these variables just in case.
+
+    # echo "disk: $disk1 | usb: $usb1"
+
+**Non Encrypted**
+
+    # cmd='env="${env} root=zfsforninja zfs=$disk1"'
+    # eval echo $cmd >> /etc/mkinitramfs.conf
+
+**Encryption**
+
+    # cmd='env="${env} root=zfsforninja zfs=$disk1 luks=gpg:$usb1:key.gpg"'
+    # eval echo $cmd >> /etc/mkinitramfs.conf
+
+**RAID-Z**: 
+
+    # cmd='env="${env} root=zfsforninja zfs=$disk1,$disk2,$disk3,$disk4 luks=gpg:$usb1:key.gpg"'
+    # eval echo $cmd >> /etc/mkinitramfs.conf
+
+Control and ajust the `/etc/mkinitramfs.conf`.
++ change `env="${env}` 
++ remove `UUID=` to `zfs=UUID=`
++ add `""` 
+
+Finally, it look like this, of course non encryption doesn't have `luks=` part:
 
     # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID>"
+      env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
 
-If you have an encrypted device:
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID> luks=gpg:UUID=<UUID usb>:key.gpg
-
-And RAID-Z:
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=<pool name> zfs=<UUID_1>,<UUID_2>,<UUID_3>,<UUID_4> luks=gpg:UUID=<UUID usb>:key.gpg
-
-For encrypted device, you need `cryptsetup luksUUID /dev/disk/by-id/ata...` value.  
-**Real example:** for encrypted device (if you' are trouble)
-
-    # vim /etc/mkinitramfs.conf
-    env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a \
-    luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
+## Build initramfs
 
 Generate initramfs both command bellow should work for BIOS and UEFI, you have need know your kernel version:
 
     # ls -l /lib/modules/
         4.9.24-hardened
 
-Set this version in command line on argument -k.
-**Non Encryption:** device can generate initrd like it:
+**Non Encryption:**
 
     # mkinitramfs-ll.sh -k 4.9.24-hardened --hook=zfs --extension=img \
-        --keymap=fr-latin9 --font=ter-i14n
+      --keymap=fr-latin9 --font=ter-i14n
 
 **Encryption:**
 
     # mkinitramfs-ll.sh --luks --gpg -k 4.9.24-hardened \
-        --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
-
+      --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
 
 ## GRUB
 
