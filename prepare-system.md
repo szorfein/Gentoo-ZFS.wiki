@@ -62,7 +62,7 @@ Generate fstab with archlinux tool `genfstab`:
 Clone my repository for copy config files, i have alrealy set the profile for use systemd and selinux. 
 
     # cd /mnt/root
-    # git clone git://github.com/szorfein/Gentoo-ZFS.git
+    # git clone https://github.com/szorfein/Gentoo-ZFS.git
 
 Copy files:
 

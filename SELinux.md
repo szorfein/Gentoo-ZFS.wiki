@@ -1,5 +1,15 @@
 ( This page is under construction !!!! )
 
+## SELinux [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
+
+Next, install checkpolicy, policycoreutils and SELinux.
+
+    # emerge -avl checkpolicy policycoreutils
+    # FEATURES="-selinux" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
+    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
+
+If package `libsemanage` fail to compile, u have to relaunch it.
 
 ## Launch service
 
