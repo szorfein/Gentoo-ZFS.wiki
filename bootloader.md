@@ -74,7 +74,7 @@ Finally, it look like this, of course non encryption doesn't have `luks=` part:
     # vim /etc/mkinitramfs.conf
       env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
 
-## Build initramfs
+## Build initramfs
 
 Generate initramfs both command bellow should work for BIOS and UEFI, you have need know your kernel version:
 
@@ -104,7 +104,8 @@ Add systemd to GRUB for next reboot, we install system on the next chapter.
 
 Install Grub on the disk.
 
-**BIOS:**, we install on the disk, dont choose a partition (no -part1 or -part2).  
+**BIOS:**, we install on the disk, dont choose a partition !!
+
 For encryption, choose your USB key.
 
     # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
@@ -120,7 +121,23 @@ All commands must ended by:
 
     Installation finished. No error reported.
 
-Else boot will fail.
+## Troubleshooting
+
+### Existing preserved libs
+
+```
+!!! existing preserved libs:
+>>> package: sys-libs/readline-XXX
+ * - /lib64/libreadline.so.6
+ * - /lib64/libreadline.so.6.3
+ ...
+```
+You have to install `gentoolkit` and launch an `revdevp-rebuild`
+
+    # emerge -av gentoolkit
+    # revdev-rebuild --library libreadline.so.6
+
+### Grub has fail
 
 If error concern UEFI, create entry manually with efibootmgr:
 
