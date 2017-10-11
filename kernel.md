@@ -15,7 +15,7 @@ Copy to /usr/src/linux if need, (you can win somes time).
 
 You can press Enter all times.
 
-### General options: 
+## General options
 
 I will list the options to not miss to be able to reboot.  
 For more options like wifi, sound card, etc, look on [Gentoo Handbook](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide).  
@@ -98,7 +98,7 @@ Personal change that i made on Grsecurity:
     CONFIG_GRKERNSEC_TPE_INVERT=y
     CONFIG_GRKERNSEC_TPE_GID=10
 
-### Enable graphic Card.
+## Graphic card
 
 Nvidia:  
 [Nouveau](https://wiki.gentoo.org/wiki/Nouveau)  
@@ -112,7 +112,7 @@ Amd: (AMD has dropped the support for closed source fglrx)
 Intel:  
 [Intel](https://wiki.gentoo.org/wiki/Intel)  
 
-### Other modules.
+## Other modules
 
 For find what you need to compile, it depend of your computer. The archlinux system that is on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
 
@@ -141,7 +141,7 @@ Ok, now you go in `/usr/src/linux`, open config file, and search these modules, 
 
 And voila, now you will have to be able to find the rest, look at the official [guide](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide).
 
-### ZFS
+## ZFS
 
 Zfs require that:
 
@@ -153,13 +153,21 @@ And finish by a:
 
     # make && make modules_install && make install
 
-### Install Zfs
+## Install Zfs
 
-    # emerge -av spl zfs-kmod zfs
+You have to found the version of zfs on archiso, to do this, return to archlinux side (Alt + left/right):
+
+    # pacman -Q | grep zfs
+      zfs-linux-lts 0.7.1...
+      zfs-utils-common 0.7.1-....
+
+Then we need spl, zfs-kmod and zfs version 0.7.1.
+
+    # emerge -av =spl-0.7.1 =zfs-kmod-0.7.1 =zfs-0.7.1-r1
 
 You have to launch this command each time you recompile the kernel !!
 
-### Linux-firmware
+## Linux firmware
 
 Install linux-firmware:
 
