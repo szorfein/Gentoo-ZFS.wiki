@@ -44,65 +44,47 @@ A context has form like: `User:Role:Type:Sensivity_Level`, the user `system_u` i
   
 Reboot the system.
 
-## Flags
+## Booleans
+
+Selinux contain a lot of booleans, look the list:
+
+    # semanage boolean -l
+
+You can enable or disable a boolean, but this state will not be save if you reboot, to make it persistent, use `setsebool`.
 
     # setsebool -P global_ssp on
 
-Disabling PTRACE
-
 The ptrace() system call allows one process to observe and control the execution of another process and change its memory and registers.  
-We use boolean with: 
+Drop it:
 
-    # setsebool -P deny_ptrace on
+    # setsebool -P allow_ptrace off
 
-## ZFS Label
+Systemd:
 
-You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
+    # setsebool -P systemd_tmpfiles_manage_all on
 
-    # zfs list -o name,mountpoint,rootcontext
+## Create your own modules lab
 
-        zfsforninja         /newroot        none     
-        zfsforninja/ROOT    none            none     
-        zfsforninja/bin     /newroot/bin    none     
-        ...
-
-I put what i have done, your mountpoint may be different, be carreful.
-
-ZFS:
-
-    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja
-    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja/ROOT
-    # zfs set rootcontext="system_u:object_r:root_t" zfsforninja/ROOT/gentoo
-    # zfs set rootcontext="system_u:object_r:bin_t" zfsforninja/bin
-    # zfs set rootcontext="system_u:object_r:home_root_t" zfsforninja/home
-    # zfs set rootcontext="staff_u:object_r:user_home_dir_t" zfsforninja/home/ninja
-    # zfs set rootcontext="root:object_r:user_home_dir_t" zfsforninja/home/root
-    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/opt
-    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/usr
-    # zfs set rootcontext="system_u:object_r:portage_ebuild_t" zfsforninja/usr/portage
-    # zfs set rootcontext="system_u:object_r:src_t" zfsforninja/usr/src
-    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var
-    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var/cache
-    # zfs set rootcontext="system_u:object_r:tmp_t" zfsforninja/var/tmp
-
-Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r:boot_t`:
-
-    # vim /etc/fstab
-    UUID=<uuid value> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl,rootcontext=system_u:object_r:boot_t 0 2
-
-Reboot and set SELinux boolean.
-
-## Crate you own policy
-
-    # cd ~
-    # mkdir szor-selinux
+    # cd
+    # mkdir selinux_mymods && cd selinux_mymods
     # cp /usr/share/selinux/strict/include/Makefile ./
-    # vim szor.te
-      policy_module(szor,1.0)
-      type szor_t;
+
+Create an minimal `mymods.te`.
+
+    # echo "policy_module(mymods,1.0);" > mymods.te
     # make
-    # semodule -i szor.pp
-    # semodule -l 
+    # semodule -i mymods.pp
+    # semodule -l | grep mymods
+
+We are create our first modules, the next will be more useful :)  
+
+# Dont follow all content bellow for now !!
+
+ ###################
+ #  DONT GO        #
+ #      BELLOW !!  #
+ ###################
+
 
 ## Search Log
 
@@ -131,13 +113,70 @@ Use chcon if restorecon fail to relabel a directory:
     # chcon -v -R --role=stuff_r /home/ninja
     # chcon -v -R --user=stuff_u /home/ninja
 
-Sudo risk to be blocked by SELinux:
-    
-    # journalctl -xe
-        ...audit: SELINUX_ERR op=security_bounded_transition seresult=denied oldcontext=SELinux_user_u:sysadm_r:sysadm_t newcontext=SELinux_user_u:sysadm_r:sysadm_suto_t
+## Sudo
 
-### Sudo
+Sudo is blocked by SELinux unless you are more lucky than me. We need create a module for authorize him.
 
+    # semodule -l | grep sudo
+    # semanage permissive -a sudo 
+      Failed to resolve typepermissive statement at /var/lib/selinux/strict/tmp/modules/400/permissive_sudo/cil:1
+
+Ok we have a useless module predefined, drop it, this will remove the special type sudo_t or the system..
+
+    # semodule -r sudo
+
+Recreate an empty sudo module:
+
+    # cd /root/selinux_mymods
+    # echo "policy_module(my_sudo,1.0);" > my_sudo.te
+    # make sudo.pp
+    # semodule -i my_sudo.pp
+
+For enhance security, this module will contain a custom type: `sudo_exec_t` and a constrain for work only with our `selinux_u` user.
+
+```
+# vim my_sudo.te 
+  policy_module(my_sudo,1.0);
+  type sudo_exec_t;
+  require {
+      type sudo_exec_t;
+      type sysadm_t;
+      class file { rea
+```
+
+To check if our new type exist: `seinfo -t |grep sudo_exec_t`, and apply to `/usr/bin/sudo`
+
+    # chcon -v --type=sudo_exec_t /usr/bin/sudo
+    # ls -Z /usb/bin/sudo
+
+Remove the old log file, we want read only our new policy appear.
+
+    # cp /var/log/audit/audit.log /root/audit_10122017.log
+    # cat >/var/log/audit/audit.log
+    # systemctl start auditd
+
+
+Gentoo install the modules in (selinux-base package), but contain only \*.if, then he has no type... :
+    /usr/share/selinux/strict/include/admin/sudo
+
+https://github.com/TresysTechnology/refpolicy/blob/794ed7efd0eca19d0353659a1ec9d4ef4e4b751c/policy/modules/admin/sudo.if
+
+git clone https://github.com/TresysTechnology/refpolicy.git
+cd /root/selinux_mymods
+cp ../refpolicy/policy/modules/admin/sudo.\* ./
+make sudo.pp
+semodule -i sudo.pp
+
+## Look how apply rule for module with audit2why
+
+    # audit2why < /var/log/audit/audit.log
+
+Restore label...
+
+    # restorecon -FR -v /
+    # semanage permissive -a sudo 
+
+    # semanage permissive -d sudo
 Add user to sudo.d:
 
     # echo "ninja ALL=(ALL) TYPE=sysadm_t ROLE=sysadm_r /bin/sh "> /etc/sudoers.d/ninja
@@ -202,6 +241,43 @@ Relaunch mkinitramfs-ll.sh
 
     # mount /boot
     # mkinitramfs-ll.sh -k 4.9.24-hardened --luks --gpg --hook=zfs --extension=img --keymap=fr-latin9 --font=i14n
+
+## ZFS Label
+
+You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
+
+    # zfs list -o name,mountpoint,rootcontext
+
+        zfsforninja         /newroot        none     
+        zfsforninja/ROOT    none            none     
+        zfsforninja/bin     /newroot/bin    none     
+        ...
+
+I put what i have done, your mountpoint may be different, be carreful.
+
+ZFS:
+
+    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja
+    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja/ROOT
+    # zfs set rootcontext="system_u:object_r:root_t" zfsforninja/ROOT/gentoo
+    # zfs set rootcontext="system_u:object_r:bin_t" zfsforninja/bin
+    # zfs set rootcontext="system_u:object_r:home_root_t" zfsforninja/home
+    # zfs set rootcontext="staff_u:object_r:user_home_dir_t" zfsforninja/home/ninja
+    # zfs set rootcontext="root:object_r:user_home_dir_t" zfsforninja/home/root
+    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/opt
+    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/usr
+    # zfs set rootcontext="system_u:object_r:portage_ebuild_t" zfsforninja/usr/portage
+    # zfs set rootcontext="system_u:object_r:src_t" zfsforninja/usr/src
+    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var
+    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var/cache
+    # zfs set rootcontext="system_u:object_r:tmp_t" zfsforninja/var/tmp
+
+Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r:boot_t`:
+
+    # vim /etc/fstab
+    UUID=<uuid value> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl,rootcontext=system_u:object_r:boot_t 0 2
+
+Reboot and set SELinux boolean.
 
 ## Troubleshoot
 

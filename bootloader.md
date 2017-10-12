@@ -1,14 +1,3 @@
-## SELinux [ref](https://wiki.gentoo.org/wiki/SELinux/Installation)
-
-Before install `mkinitramfs-ll` which will install `SELinux` as a naughty, we prepare this installation.
-
-    # emerge -avl checkpolicy policycoreutils
-    # FEATURES="-selinux" emerge -l selinux-base
-    # FEATURES="-selinux -sesandbox" emerge -l selinux-base
-    # FEATURES="-selinux -sesandbox" emerge selinux-base-policy
-
-If package `libsemanage` fail to compile, u have to relaunch it (`# emerge -av libsemanage`).
-
 ## Mkinitramfs-ll
 
 So, we going to install mkinitramfs-ll from my [repository](https://github.com/szorfein/ninjatools). For that, we need git for be able to synchronise.
