@@ -28,7 +28,7 @@ For encryption system, you will need add gnupg (static too):
 
 Now, you have to edit `/etc/mkinitramfs.conf`, unless you have a better solution, we've create two variables for store UUID of our disk.
 
-    # disk1=$(blkid /dev/disk/by-id/ata-... |awk '{print $2}')
+    # disk1="disk1-$(blkid /dev/disk/by-id/ata-... |awk '{print $2}')"
     
 For encryption, add our usb key too (partition 2): (for usb which contain a partition, this is `awk '{print $3}')
 
@@ -61,7 +61,7 @@ Control and ajust the `/etc/mkinitramfs.conf`.
 Finally, it look like this, of course non encryption doesn't have `luks=` part:
 
     # vim /etc/mkinitramfs.conf
-      env="${env} root=zfsforninja zfs=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
+      env="${env} root=zfsforninja zfs=disk1-UUID=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
 
 ## Build initramfs
 
