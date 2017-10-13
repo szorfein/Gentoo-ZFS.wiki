@@ -50,12 +50,11 @@ Control these variables just in case.
 
 **RAID-Z**: 
 
-    # cmd='env="${env} root=zfsforninja zfs=$disk1,$disk2,$disk3,$disk4 luks=gpg:$usb1:key.gpg"'
+    # cmd='env="${env} root=zfsforninja zfs=$disk1:$disk2:$disk3:$disk4 luks=gpg:$usb1:key.gpg"'
     # eval echo $cmd >> /etc/mkinitramfs.conf
 
 Control and ajust the `/etc/mkinitramfs.conf`.
 + change `env="${env}` 
-+ remove `UUID=` to `zfs=UUID=`
 + add `""` 
 
 Finally, it look like this, of course non encryption doesn't have `luks=` part:

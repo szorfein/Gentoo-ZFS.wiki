@@ -145,9 +145,9 @@ And voila, now you will have to be able to find the rest, look at the official [
 
 Zfs require that:
 
-    # CONFIG_MODULE_COMPRESS=n
-    # CONFIG_ZLIB_INFLATE=m
-    # CONFIG_ZLIB_DEFLATE=m
+    #CONFIG_MODULE_COMPRESS=n
+    CONFIG_ZLIB_INFLATE=m
+    CONFIG_ZLIB_DEFLATE=m
 
 And finish by a:
 

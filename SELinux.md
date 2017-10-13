@@ -1,6 +1,6 @@
 ( This page is under construction !!!! )
 
-## Targeted policy
+## Targeted policy
 
 We need change policy to targeted (work best with systemd for now).
 
@@ -19,7 +19,7 @@ And remove audit to glibc
 Recompile selinux:
   
     # emerge -av selinux-base selinux-base-policy
-    # emerge -uvDN @world
+    # emerge -avDN @world
 
 And reboot the system
 
@@ -94,11 +94,11 @@ Systemd:
 Create an minimal `mymods.te`.
 
     # echo "policy_module(mymods,1.0);" > mymods.te
-    # make
+    # make mymods.pp
     # semodule -i mymods.pp
     # semodule -l | grep mymods
 
-We are create our first modules, the next will be more useful :)  
+We have create our first modules, the next will be more useful :)  
 
 # Mode enforcing
 
