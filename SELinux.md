@@ -1,28 +1,46 @@
 ( This page is under construction !!!! )
 
-## Audit service
+## Targeted policy
 
-    # systemctl start auditd
-    # systemctl enable auditd
+We need change policy to targeted (work best with systemd for now).
 
-## Ralabel whole system, [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
+    # vim /etc/selinux/config
+      SELINUXTYPE=targeted
 
-So, if you don't have touch `/etc/selinux/config`, we have 
+Add `dbus`, `audit`, `peer_perms`, `ubac` and `unconfined` to global USE flags:
+
+    # vim /etc/portage/make.conf
+      USE="... dbus audit peer_perms ubac unconfined"
+
+And remove audit to glibc
+
+    # echo "sys-libs/glibc -audit" > /etc/portage/package.use/glibc
+
+Recompile selinux:
+  
+    # emerge -av selinux-base selinux-base-policy
+    # emerge -uvDN @world
+
+And reboot the system
+
+## Relabel system [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
+
+So, normally, from `/etc/selinux/config`, we have 
 + `SELINUX=permissive` 
-+ `SELINUXTYPE=strict`
++ `SELINUXTYPE=targeted
 
 First, labelize `/dev` and `/lib64`.
 
     # mkdir /mnt/gentoo
     # mount -o bind / /mnt/gentoo
 
-    # setfiles -r /mnt/gentoo /etc/selinux/strict/contexts/files/file_contexts /mnt/gentoo/dev
-    # setfiles -r /mnt/gentoo /etc/selinux/strict/contexts/files/file_contexts /mnt/gentoo/lib64
+    # setfiles -r /mnt/gentoo /etc/selinux/targeted/contexts/files/file_contexts /mnt/gentoo/dev
+    # setfiles -r /mnt/gentoo /etc/selinux/targeted/contexts/files/file_contexts /mnt/gentoo/lib64
     # umount /mnt/gentoo
 
 Relabel the rest.
 
-    # rlpkg -a -r
+    # rlpkg -a -r -v
 
 And when he terminate, look new permission with: `ls -lsZ /`.
 
@@ -33,17 +51,16 @@ And when he terminate, look new permission with: `ls -lsZ /`.
 
 A context has form like: `User:Role:Type:Sensivity_Level`, the user `system_u` is a special SELinux user !  
 
+Reboot again the system.
+
 ## SELinux user
 
     # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
-    # cp /etc/selinux/strict/contexts/users/staff_u /etc/selinux/strict/contexts/users/selinux_u
+    # cp /etc/selinux/targeted/contexts/users/staff_u /etc/selinux/targeted/contexts/users/selinux_u
     # semanage login -a -s selinux_u ninja
-    # semanage login -m -s selinux_u root
+    # semanage user -m -R "staff_r sysadm_r system_r" root
     # restorecon -FR -v /home/ninja
-    # restorecon -FR -v /root
   
-Reboot the system.
-
 ## Booleans
 
 Selinux contain a lot of booleans, look the list:
@@ -63,11 +80,16 @@ Systemd:
 
     # setsebool -P systemd_tmpfiles_manage_all on
 
+## Audit service
+
+    # systemctl start auditd
+    # systemctl enable auditd
+
 ## Create your own modules lab
 
     # cd
-    # mkdir selinux_mymods && cd selinux_mymods
-    # cp /usr/share/selinux/strict/include/Makefile ./
+    # mkdir selinux_mods && cd selinux_mods
+    # cp /usr/share/selinux/targeted/include/Makefile ./
 
 Create an minimal `mymods.te`.
 
@@ -78,12 +100,20 @@ Create an minimal `mymods.te`.
 
 We are create our first modules, the next will be more useful :)  
 
+# Mode enforcing
+
+    # setenforce 1
+
+It seem to work in first time, but you can't do anything. back to permissive.
+
+    # setenforce 0
+
 # Dont follow all content bellow for now !!
 
- ###################
- #  DONT GO        #
- #      BELLOW !!  #
- ###################
+ \###################
+ \#  DONT GO        #
+ \#      BELLOW !!  #
+ \###################
 
 
 ## Search Log
@@ -95,16 +125,6 @@ We are create our first modules, the next will be more useful :)
 
     # grep selinux_u /var/log/audit/audit.log |audit2allow -m szor_selinux_u > szor_selinux_u.te
 
-## Configure SELinux before set enforcing mode
-
-When SELinux is running in permissive mode, SELinux does not deny access, but denials are logged for actions that would have been denied if running in enforcing mode.  
-If you enforce mode now, systemd will break, you need set a permissive domains.
-
-**MLS mode**  
-+ It's not recommanded to enable MLS when using X [ref](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/selinux_users_and_administrators_guide/mls).
-+ MLS is currently still considered experimental in Gentoo
-+ So we will stay on `strict` (for now)
-
 ### Troubleshoot
 
 Use chcon if restorecon fail to relabel a directory:
@@ -113,59 +133,34 @@ Use chcon if restorecon fail to relabel a directory:
     # chcon -v -R --role=stuff_r /home/ninja
     # chcon -v -R --user=stuff_u /home/ninja
 
-## Sudo
+## Module
 
-Sudo is blocked by SELinux unless you are more lucky than me. We need create a module for authorize him.
+Disable / Enable
 
-    # semodule -l | grep sudo
-    # semanage permissive -a sudo 
-      Failed to resolve typepermissive statement at /var/lib/selinux/strict/tmp/modules/400/permissive_sudo/cil:1
+    # semodule -d sudo
+      SELinux: Context system_u:object_r:sudo_exec_t became invalid (unmapped)
+      SELinux: Context selinux_u:staff_r:staff_sudo_t became invalid (unmapped)
+      SELinux: Context selinux_u:sysadm_r:sysadm_r became invalid (unmapped)
 
-Ok we have a useless module predefined, drop it, this will remove the special type sudo_t or the system..
+    # semodule -e sudo
+      SELinux: Context system_u:object_r:sudo_exec_t became valid (mapped)
+      SELinux: Context selinux_u:staff_r:staff_sudo_t became valid (mapped)
+      SELinux: Context selinux_u:sysadm_r:sysadm_r became valid (mapped)
+
+Remove / Reinstall
 
     # semodule -r sudo
+      SELinux: Context system_u:object_r:sudo_exec_t became invalid (unmapped)
+      SELinux: Context selinux_u:staff_r:staff_sudo_t became invalid (unmapped)
+      SELinux: Context selinux_u:sysadm_r:sysadm_r became invalid (unmapped)
 
-Recreate an empty sudo module:
+    # semodule -i /usr/share/selinux/targeted/sudo.pp
+      SELinux: Context system_u:object_r:sudo_exec_t became valid (mapped)
+      SELinux: Context selinux_u:staff_r:staff_sudo_t became valid (mapped)
+      SELinux: Context selinux_u:sysadm_r:sysadm_r became valid (mapped)
 
-    # cd /root/selinux_mymods
-    # echo "policy_module(my_sudo,1.0);" > my_sudo.te
-    # make sudo.pp
-    # semodule -i my_sudo.pp
+## Sudo
 
-For enhance security, this module will contain a custom type: `sudo_exec_t` and a constrain for work only with our `selinux_u` user.
-
-```
-# vim my_sudo.te 
-  policy_module(my_sudo,1.0);
-  type sudo_exec_t;
-  require {
-      type sudo_exec_t;
-      type sysadm_t;
-      class file { rea
-```
-
-To check if our new type exist: `seinfo -t |grep sudo_exec_t`, and apply to `/usr/bin/sudo`
-
-    # chcon -v --type=sudo_exec_t /usr/bin/sudo
-    # ls -Z /usb/bin/sudo
-
-Remove the old log file, we want read only our new policy appear.
-
-    # cp /var/log/audit/audit.log /root/audit_10122017.log
-    # cat >/var/log/audit/audit.log
-    # systemctl start auditd
-
-
-Gentoo install the modules in (selinux-base package), but contain only \*.if, then he has no type... :
-    /usr/share/selinux/strict/include/admin/sudo
-
-https://github.com/TresysTechnology/refpolicy/blob/794ed7efd0eca19d0353659a1ec9d4ef4e4b751c/policy/modules/admin/sudo.if
-
-git clone https://github.com/TresysTechnology/refpolicy.git
-cd /root/selinux_mymods
-cp ../refpolicy/policy/modules/admin/sudo.\* ./
-make sudo.pp
-semodule -i sudo.pp
 
 ## Look how apply rule for module with audit2why
 
@@ -196,7 +191,6 @@ Create an new user:
     # useradd ninja -G wheel -s /bin/zsh
     # passwd ninja
 
-
 ### Permissive
 
     # semanage permissive -a sysadm_t
@@ -206,7 +200,7 @@ Create an new user:
 
 If semodule create an error, you need correct it and recreate the file:
 
-    # make -f /usr/share/selinux/strict/include/Makefile sysadm_cli.pe
+    # make -f /usr/share/selinux/targeted/include/Makefile sysadm_cli.pe
 
 
 Find them with `semodule -l`, for list the permissive domains: `semodule -l | grep permissive`.  
@@ -277,8 +271,6 @@ Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r
     # vim /etc/fstab
     UUID=<uuid value> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl,rootcontext=system_u:object_r:boot_t 0 2
 
-Reboot and set SELinux boolean.
-
 ## Troubleshoot
 
 If when you are logged to user: `id -Z` print bad context like: `system_u:system_r:initrc_1` instead of `staff_u:staff_r:staff_t` for example.
@@ -292,7 +284,7 @@ AVC avc: denied { relabelto } for pid=1120 comm="systemd-logind" name="/" dev="t
 You need so create a new module for authorize this:
 ```
 # grep user_u /var/log/audit/audit.log |audit2allow -m systemd_log > systemd_log.te
-# make -f /usr/share/selinux/strict/include/Makefile systemd_log.pp
+# make -f /usr/share/selinux/targeted/include/Makefile systemd_log.pp
 # semodule -i systemd_log.pp
 ```
 And normally, your user log a correct context now after a log back.
@@ -321,7 +313,6 @@ A simple reset of log file will help
     # emerge -av sys-devel/libtool sys-devel/llvm sys-devel/clang
     # emerge --ask --emptytree --verbose @system
     # emerge --ask --emptytree --verbose @world
-
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|
