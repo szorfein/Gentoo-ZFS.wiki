@@ -25,9 +25,9 @@ And reboot the system
 
 ## Relabel system [ref](https://wiki.gentoo.org/wiki/SELinux/Installation):
 
-So, normally, from `/etc/selinux/config`, we have 
+So, normally, from `/etc/selinux/config`, we have:
 + `SELINUX=permissive` 
-+ `SELINUXTYPE=targeted
++ `SELINUXTYPE=targeted`
 
 First, labelize `/dev` and `/lib64`.
 
@@ -55,11 +55,23 @@ Reboot again the system.
 
 ## SELinux user
 
+We create an new `selinux_u` which belong to the (admin) roles `staff_r system_r sysadm_r`.
+
     # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
     # cp /etc/selinux/targeted/contexts/users/staff_u /etc/selinux/targeted/contexts/users/selinux_u
+
+And we use it for map our linux user:
+
     # semanage login -a -s selinux_u ninja
+
+We give to the root the missing `system_r`.
+
     # semanage user -m -R "staff_r sysadm_r system_r" root
+
+Change our new label.
+
     # restorecon -FR -v /home/ninja
+    # restorecon -FR -v /root
   
 ## Booleans
 
@@ -98,15 +110,40 @@ Create an minimal `mymods.te`.
     # semodule -i mymods.pp
     # semodule -l | grep mymods
 
-We have create our first modules, the next will be more useful :)  
+We have create our first modules, we will improve it for the next.
 
-# Mode enforcing
+# Test enforcing
 
     # setenforce 1
 
 It seem to work in first time, but you can't do anything. back to permissive.
 
     # setenforce 0
+
+## Fixing problems
+
+Sometimes, AVC denial messages may not be logged when SELinux denies access making the task of debug impossible !!  
+To temporarily disable `dontaudit`:
+ 
+    # semodule -DB
+
+To reenable this:
+
+    # semodule -B
+
+Else for list a `dontaudit` message, you can use `ausearch`:
+
+    # ausearch --dontaudit 
+
+## Search Errors
+
+    # ausearch -m avc -ts today
+    # ausearch -m avc -ts recent
+    # aureport -a
+    # audit2allow -w -a
+    # audit2why < /var/log/audit/audit.log
+
+Raw message in `/var/log/audit/auditd.log`
 
 # Dont follow all content bellow for now !!
 
@@ -115,11 +152,6 @@ It seem to work in first time, but you can't do anything. back to permissive.
  \#      BELLOW !!  #
  \###################
 
-
-## Search Log
-
-    # aureport -a 
-    # ausearch -m avc |grep string
 
 ## Gen automactic rules
 
@@ -159,12 +191,7 @@ Remove / Reinstall
       SELinux: Context selinux_u:staff_r:staff_sudo_t became valid (mapped)
       SELinux: Context selinux_u:sysadm_r:sysadm_r became valid (mapped)
 
-## Sudo
-
-
 ## Look how apply rule for module with audit2why
-
-    # audit2why < /var/log/audit/audit.log
 
 Restore label...
 
@@ -215,12 +242,6 @@ Add somes permissive:
 Look permissives domain with `semodule -l | grep permissive`
 Remove a permissive domain with `# semanage permissive -d init_t`
 Find domais name with `ps axZ` and `journalctl -xe`
-
-Test if it passes:
-
-    # setenforce 1
-
-If the system work, you're ready for enable this mode. If all is break, simply reboot :)
 
 ### SELinux and mkinitramfs-ll [ref](https://wiki.gentoo.org/wiki/Knowledge_Base:Booting_SELinux_with_an_initramfs)
 
@@ -303,16 +324,52 @@ A simple reset of log file will help
 # revdev-rebuild --library libslang.so.1
 ```
 
-### Update gcc
+## Update gcc
 
     # eselect gcc list
     # eselect gcc set <number gcc-7>
     # env-update && source /etc/profile
     # emerge -av libtool
-    # revdep-rebuild --library 'libstdc++.so.6' -- --exclude gcc
+    # revdep-rebuild --library libstdc++.so.6 -- --exclude gcc
     # emerge -av sys-devel/libtool sys-devel/llvm sys-devel/clang
     # emerge --ask --emptytree --verbose @system
     # emerge --ask --emptytree --verbose @world
+
+## Sudo 
+
+Sudo doesn't work and you will going crazy !  
+After a few days of searching, i find these links:
++ [ref](https://superuser.com/questions/877967/sudo-fails-when-running-as-service#877993)
++ [Danwalsh](https://danwalsh.livejournal.com/76220.html)
+
+Audit message:
+```
+type=SYSCALL msg=audit(XXX): arch=XXX syscall=59 success=yes exit=0...
+type=SELINUX_ERR msg=audit(XXX): op=security_bounded_transition seresult=denied
+oldcontext=selinux_u:sysadm_r:sysadm_t newcontext=selinux_u:sysadm_r:sysadm_suto_t
+```
+For resolv this, you have to:
++ enable user_write_removable boolean
++ write a module with the rule `typebounds`:
+
+    # setsebool -P user_write_removable on
+    # vim opensudo.te
+      policy_module(opensudo,1.0);
+      require {
+        type sysadm_t;
+        type sysadm_sudo__t;
+        type removable_device_t;
+        class blk_file {ioctl read getattr lock open}; 
+      }
+      typebounds sysadm_sudo_t sysadm_t;
+      allow sysadm_t removable_device_t:blk_file {ioctl read getattr lock open};
+
+And compile this:
+
+    # make opensudo.pp
+    # semodules -i opensudo.pp
+
+If is concern systemd, you have to set NoNewPrivileges=true to the service file.
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|

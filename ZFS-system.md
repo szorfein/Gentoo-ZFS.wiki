@@ -14,10 +14,10 @@ A more complete example with encrypted device can be:
 
     # format-zfs -s -S 4G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
 
-+ '-s' enable [swap](https://en.wikipedia.org/wiki/Swap_partition), with a size of 2G -S '2G',  
-+ '-a' enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
-+ '-H' will create Home directory (/home/bob),  
-+ '-z' change default name 'rpool' to 'zfsforninja'.
++ `-s` enable [swap](https://en.wikipedia.org/wiki/Swap_partition), with a size of 2G -S '2G',  
++ `-a` enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
++ `-H` will create Home directory (/home/bob),  
++ `-z` change default name 'rpool' to 'zfsforninja'.
 
 Check format-zfs -h for more examples.  
 
