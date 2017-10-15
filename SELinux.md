@@ -53,18 +53,15 @@ Reboot again the system.
 
 ## SELinux user
 
-We create a new `selinux_u` which belong to the (admin) roles `staff_r system_r sysadm_r`.
+We create a new super `selinux_u` which belong to the (admin) roles `staff_r system_r sysadm_r`.
 
     # semanage user -a -R "staff_r system_r sysadm_r" selinux_u
     # cp /etc/selinux/targeted/contexts/users/staff_u /etc/selinux/targeted/contexts/users/selinux_u
 
-And we use it for map our linux user:
+And we use it for map our linux user and root:
 
     # semanage login -a -s selinux_u ninja
-
-We give to the root the missing `system_r`.
-
-    # semanage user -m -R "staff_r sysadm_r system_r" root
+    # semanage login -a -s selinux_u root
 
 Change our new label.
 
