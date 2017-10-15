@@ -211,27 +211,18 @@ When you have finish to test, remove this permissive:
 
 ## ZFS Label
 
-You can enable some fields, it's optionnal and work fine without.
-You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
+You can enable some fields, it's optionnal and work without fine. By default, SELinux is not enable on ZFS.
 
     # zfs list -o name,mountpoint,rootcontext
 
         zfsforninja         /newroot        none     
-        zfsforninja/ROOT    none            none     
         zfsforninja/home/ninja   none            none     
         ...
 
-I put what i have done, your mountpoint may be different, be carreful.
+For example, for `/root` and `/home/ninja`:
 
-ZFS:
-
-    # zfs set rootcontext="staff_u:object_r:user_home_dir_t" zfsforninja/home/ninja
-    # zfs set rootcontext="root:object_r:user_home_dir_t" zfsforninja/home/root
-
-Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r:boot_t`:
-
-    # vim /etc/fstab
-    UUID=<uuid value> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl,rootcontext=system_u:object_r:boot_t 0 2
+    # zfs set rootcontext="selinux_u:object_r:user_home_dir_t" zfsforninja/home/ninja
+    # zfs set rootcontext="selinux_u:object_r:user_home_dir_t" zfsforninja/home/root
 
 ## Sudo for enforced mode
 
@@ -275,7 +266,7 @@ And then, if enforced mode is operational :), we can boot on all times:
     # vim /etc/selinux/config
       SELINUX=enforcing
 
-Finally reboot.
+Finally reboot. On enforcing mode, you can't use `setenforce 0`, then be sure.
 
 ## Troubleshoot
 
