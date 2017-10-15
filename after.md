@@ -1,11 +1,11 @@
 ## Enable Swap
 
-Unencrypted: 
+**Unencrypted:** 
 
     # mkswap -f /dev/zvol/zfsforninja/swap
     # echo /dev/zvol/zfsforninja/swap none swap defaults 0 0 >> /etc/fstab
 
-Crypted swap:
+**Crypted swap:**
 
 Cipher is sha256 or sha512, depend of what you have choice for your root:
 
@@ -43,7 +43,7 @@ For Restore it:
 
 Of course, a bad value here break all your device then be careful :)
 
-## Use Ram for compilation
+## Memory for compilation
 
 If you own more than 4G of RAM, use in one part for compilation:
 
@@ -71,21 +71,12 @@ Some apps need to be compiled into HDD, because it uses more than 2G of Ram or a
 Add video card into /etc/portage/package.accept_keyword/system.
 
     # vim /etc/portage/package.accept_keywords/system
-    x11-drivers/xf86-video-nouveau
-    x11-drivers/xf86-video-intel
+      x11-drivers/xf86-video-nouveau
+      x11-drivers/xf86-video-intel
 
     # emerge -uDNav xorg-server
 
-### Sudo
-
-    # emerge -av sudo
-    # vim /etc/sudoers
-    User_Alias ADMINS = <user>
-    Defaults env_keep += "http_proxy https_proxy ftp_proxy rsync_proxy \  
-    SSH_KEY_PATH SSH_AGENT_PID SSH_AUTH_SOCK"
-    ADMINS ALL=(ALL) ALL
-
-### Infinality-Ultimate
+## Infinality-Ultimate
 
 If you use Xorg, add some global into USE flag from make.conf:
     
@@ -113,13 +104,13 @@ Configure Infinality
 
 And we'll done with this.
 
-### Emerge with GPG control.
+## Emerge with GPG control
 
     # emerge --ask app-crypt/gentoo-keys
 
     # vim /etc/portage/make.conf (uncomment line)
-    FEATURES="webrsync-gpg"
-    PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
+      FEATURES="webrsync-gpg"
+      PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
 
     # emerge --ask app-crypt/gnupg
     # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
@@ -127,7 +118,7 @@ And we'll done with this.
     gpg > 4
     gpg > quit
 
-### Add or remove  pentoo for security tools.
+## Add or remove  pentoo for security tools
 
 ADD:
 
@@ -140,12 +131,11 @@ REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
 
-### Enable zfs.target
+## Enable zfs.target
 
     # systemctl enable zfs.target
 
-
-### Refs:
+### Refs
 
 https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
 https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
