@@ -1,5 +1,3 @@
-( This page is under construction !!!! )
-
 ## Targeted policy
 
 We need change `SELINUXTYPE` to targeted (work best with systemd for now).
@@ -216,38 +214,71 @@ When you have finish to test, remove this permissive:
 
 ## ZFS Label
 
+You can enable some fields, it's optionnal and work fine without.
 You need to match the different mountpoint with `zfs` and `rootcontext` setting, cause by default, all mountpoint are `none`.
 
     # zfs list -o name,mountpoint,rootcontext
 
         zfsforninja         /newroot        none     
         zfsforninja/ROOT    none            none     
-        zfsforninja/bin     /newroot/bin    none     
+        zfsforninja/home/ninja   none            none     
         ...
 
 I put what i have done, your mountpoint may be different, be carreful.
 
 ZFS:
 
-    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja
-    # zfs set rootcontext="system_u:object_r:default_t" zfsforninja/ROOT
-    # zfs set rootcontext="system_u:object_r:root_t" zfsforninja/ROOT/gentoo
-    # zfs set rootcontext="system_u:object_r:bin_t" zfsforninja/bin
-    # zfs set rootcontext="system_u:object_r:home_root_t" zfsforninja/home
     # zfs set rootcontext="staff_u:object_r:user_home_dir_t" zfsforninja/home/ninja
     # zfs set rootcontext="root:object_r:user_home_dir_t" zfsforninja/home/root
-    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/opt
-    # zfs set rootcontext="system_u:object_r:usr_t" zfsforninja/usr
-    # zfs set rootcontext="system_u:object_r:portage_ebuild_t" zfsforninja/usr/portage
-    # zfs set rootcontext="system_u:object_r:src_t" zfsforninja/usr/src
-    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var
-    # zfs set rootcontext="system_u:object_r:var_t" zfsforninja/var/cache
-    # zfs set rootcontext="system_u:object_r:tmp_t" zfsforninja/var/tmp
 
 Edit your fstab too if you use encryption and add `rootcontext=system_u:object_r:boot_t`:
 
     # vim /etc/fstab
     UUID=<uuid value> /boot ext4 rw,noatime,nodiratime,noauto,block_validity,delalloc,barrier,user_xattr,acl,rootcontext=system_u:object_r:boot_t 0 2
+
+## Sudo for enforced mode
+
+After look logfile, i recover errors like:
+
+    # cat /var/log/audit/audit_log |tail -n 10
+      ...avc: denied { getattr } for pid=XXX scontext=selinux_u:staff_r:staff_sudo_t
+        tcontext=system_u:object_r:tty_device_t tclass=chr_file
+      ...avc: denied { getattr } for pid=XXX scontext=selinux_u:staff_r:staff_sudo_t
+        tcontext=system_u:object_r:etc_runtime_t tclass=file
+      ...avc: denied { read } for pid=XXX scontext=selinux_u:staff_r:staff_sudo_t
+        tcontext=system_u:object_r:etc_runtime_t tclass=file
+
+And with this information, we can write a module.
+
+    # cd ~/selinux_mods
+    # vim x_sudo.te
+      policy_module(x_sudo,1.0);
+      require {
+        type staff_sudo_t;
+        type tty_device_t;
+        type etc_runtime_t;
+        class chr_file getattr;
+        class file { getattr read };
+      }
+      allow staff_sudo_t tty_device_t:chr_file getattr;
+      allow staff_sudo_t etc_runtime_t:file { getattr read };
+
+    # make x_sudo.pp
+    # semodule -i x_sudo.pp
+
+Control than sudo work to enforcing mode !
+
+    # setenforce 1
+
+## Boot to enforce mode
+
+Before enable this mode, try enforcing mode, log out and log back with **All** our linux accounts, try sudo, install packages, etc...  
+And then, if enforced mode is operational :), we can boot on all times:
+
+    # vim /etc/selinux/config
+      SELINUX=enforcing
+
+Finally reboot.
 
 ## Troubleshoot
 
@@ -257,17 +288,6 @@ A simple reset of log file will help
 
     # cat "" >/var/log/audit/audit.log
     # systemctl start auditd
-
-## Update gcc
-
-    # eselect gcc list
-    # eselect gcc set <number gcc-7>
-    # env-update && source /etc/profile
-    # emerge -av libtool
-    # revdep-rebuild --library libstdc++.so.6 -- --exclude gcc
-    # emerge -av sys-devel/libtool sys-devel/llvm sys-devel/clang
-    # emerge --ask --emptytree --verbose @system
-    # emerge --ask --emptytree --verbose @world
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|

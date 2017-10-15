@@ -1,4 +1,4 @@
-## Enable Swap
+## Enable swap
 
 **Unencrypted:** 
 
@@ -18,9 +18,9 @@ Enable the swap:
 
     # swapon -av
 
-## Crypsetup, backup your header
+## Cryptsetup, backup your header
 
-If you have used crypsetup, we can backup the header just in case. You wont lost all your data.  
+If you have a encryption setup, we can backup the header just in case. You wont lost all your data because the header is damaged !.  
 First Determine the key size:
 
     # cryptsetup luksDump /dev/mapper/dm-0 | grep Payload
@@ -100,7 +100,6 @@ Configure Infinality
     # eselect infinality set <ultimate-free number>
     # eselect lcdfilter list
     # eselect lcdfilter set <ultimate number>
-
 
 And we'll done with this.
 
