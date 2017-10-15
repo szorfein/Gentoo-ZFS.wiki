@@ -120,7 +120,7 @@ Create an minimal `mymods.te`.
 
 We have create our first modules, we will improve it for the next.
 
-# Test enforcing
+## Test enforcing
 
     # setenforce 1
 
@@ -158,7 +158,7 @@ Else for list a `dontaudit` message, you can use `ausearch`:
 
     # ausearch --dontaudit 
 
-## Relabel manually
+## Relabel manually
 
 Use chcon if restorecon fail to relabel a directory:
 
@@ -170,7 +170,7 @@ To make the security context changes permanent, use `semanage fcontext`.
 
     # semanage fcontext -a -t httpd_sys_content_t -r "s0-s0:c1" "/srv/backend1(/.*)?"
 
-## Module
+## Modules
 
 Here, you can disable somes unnecessary in this case:
 
@@ -200,7 +200,7 @@ Remove / Reinstall
       SELinux: Context selinux_u:staff_r:staff_sudo_t became valid (mapped)
       SELinux: Context selinux_u:sysadm_r:sysadm_r became valid (mapped)
 
-### Permissive
+## Permissive
 
 Before write a new policy, you can test if is really nessessary with `semanage permissive`.  
 So per example, a proccess seem blocked, you list them with `ps -auxZ` and you want test `sysadm_t` and `init_t`.
