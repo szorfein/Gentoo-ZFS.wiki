@@ -2,7 +2,7 @@ Welcome to the Gentoo-ZFS wiki!
 
 Wiki ready, last complete 10032017.
 
-#### Chapters
+## Chapters
 
 - **[Step 1](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-the-ground)** - Prepare workstation.
 - **[Step 2](https://github.com/szorfein/Gentoo-ZFS/wiki/device-management)** - Create partitions.
@@ -15,4 +15,10 @@ Wiki ready, last complete 10032017.
 - **[Step 9](https://github.com/szorfein/Gentoo-ZFS/wiki/configure)** - Configure your system.
 - **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux)** - Configure SELinux.
 - **[Step 11](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg)** - Xorg.
-- **[Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/after)** - After reboot.
+- **[Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/after)** - The rest.
+
+## Contribute
+
+You can help to:  
++ Improve English language.
+

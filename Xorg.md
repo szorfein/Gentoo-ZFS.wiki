@@ -5,8 +5,8 @@ You need add flags supported by your graphic card for compile mesa.
 + [intel](https://wiki.gentoo.org/wiki/Intel)
 
 Examples:
-+ old nvidia GT8600 (yaa), i could add `gallium gles1 gles2 llvm dri vdpau osmesa`.
-+ Intel Z36xxx/Z37xxx (gen7/7.5): `dri3 d3d9 gles2 gallium vulkan opencl opengl`
++ old nvidia GT8600 (yaa), i could add `gallium gles1 gles2 llvm dri vdpau osmesa egl gbm`.
++ Intel Z36xxx/Z37xxx (gen7/7.5): `dri3 d3d9 gles2 gallium llvm vulkan opencl egl vaapi gbm`
 
 You should do some research here, add compile flags and reinstall `mesa`.
 
@@ -56,6 +56,7 @@ Relabel the system, boolean have enable new types.
 ## Desktop manager
 
 **I3 dont work with Selinux for now with normal user, it work as root only, i look for write a custom policy**
+
 **Gnome is probably the best supported wm for selinux (is the case on Fedora, Red Hat at least)**
 
 Install your favorite desktop manager. `i3-gaps` for me.
@@ -107,7 +108,7 @@ Touchpad for laptop:
         Option "CoastingSpeed" "0"
       EndSection
 
-Or you can test automatic configuration with if it doesn\'t work:
+Or you can test automatic configuration if it doesn\'t work:
 
     # X -configure
     # mv /root/xorg.conf.new /etc/X11/xorg.conf
