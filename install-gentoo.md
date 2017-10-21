@@ -22,19 +22,64 @@ And add the result to /etc/portage/make.conf
 
 ## CFLAGS and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
     
+Find the arch of your cpu.
+
     # gcc -c -Q -march=native --help=target | grep march
-        -march= core2
+        -march=     silvermont
 
-    # vim /etc/portage/make.conf
-        CFLAGS="-march=core2 -O2 -pipe"
+Create two files, they will serve us to find the good options.
 
-For further optimize:
+    # touch native.cc march.cc
 
-    # gcc -### -march=native /usr/include/stdlib.h
+Compile them, replace `march` with the result above.
+ 
+    # gcc -fverbose-asm -march=silvermont march.cc -S
+    # sed -i 1,/options\ enabled/d march.s
+    # sed -i 1,/options\ enabled/d native.s
+    # diff march.s native.s
+     
+```
+< # -maccumulate-outgoing-args -maes -malign-stringops -mcx16
+---
+> # -maccumulate-outgoing-args -malign-stringops -mcx16 -mfancy-math-387
+```
+We compare the two lines, look `-maes` on the first line. Not present on second line, we need disable it, replace `-m` with `-mno-`.  We do it until the ouput return nothing.
 
-The last lines is the command that holds all the optimization options and architecture selection.  
-The result shows you everything that is enable or disable, everything begins with `-mxxx` means enable and `-mno-xxx disable`.  
-For more explains, go to [gentoo](https://wiki.gentoo.org/wiki/GCC_optimization).
+    # gcc -fverbose-asm -march=silvermont -mno-aes march.cc -S
+    # sed -i 1,/options\ enabled/d march.s
+    # diff march.s native.s
+
+```
+< # -mpclmul -mpopcnt -mpush-args -mred-zone -msahf -msse -msse2 -msse3
+---
+> # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
+```
+The intruder is `-mprfchw` on second line wich is enable, we add on line above.
+
+    # gcc -fverbose-asm -march=silvermont -mno-aes -mprfchw march.cc -S
+    # sed -i 1,/options\ enabled/d march.s
+    # diff march.s native.s
+
+```
+< # -mpclmul -mpopcnt -mprfchw -mpush-args -mred-zone -msahf -msse -msse2
+---
+> # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
+```
+Now, this is `-mrdrnd`...
+
+    # gcc -fverbose-asm -march=silvermont -mno-aes -mprfchw -mrdrnd march.cc -S
+    # sed -i 1,/options\ enabled/d march.s
+    # diff march.s native.s
+
+```
+Output empty, we have finally found !!!
+```
+I'll add result to the `/etc/portage/make.conf` with `-O2 pipe` always.
+
+    # echo 'CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 pipe"' >> \
+      /etc/portage/make.conf
+
+Voila, the cpu is perfectly configured !
 
 ## Hardened sources
 

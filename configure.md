@@ -18,10 +18,10 @@ Create a symlink to /etc/mtab.
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-Add use flags `udev` to `/etc/portage/make.conf`
+Add use flags `systemd udev` to `/etc/portage/make.conf`
 
     # vim /etc/portage/make.conf
-      USE="... udev"
+      USE="... systemd udev"
 
     # emerge -avDN @world
 

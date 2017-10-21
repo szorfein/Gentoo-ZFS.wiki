@@ -130,13 +130,18 @@ To research error, we have somes tools like `ausearch`, `aureport`, `sesearch`.
     # ausearch -m avc -ts today
     # ausearch -m avc -ts recent
     # ausearch -m AVC,USER_AVC,SELINUX_ERR,USER_SELINUX_ERR -i
-    # aureport -a
+    # aureport -a |tail -n 20
     # audit2allow -w -a
 
-Raw message in `/var/log/audit/auditd.log`.  
+Raw messages are in `/var/log/audit/auditd.log`.  
 To find how write a policy, look with `audit2why`;
 
     # audit2why < /var/log/audit/audit.log
+    # grep dbus /var/log/audit/audit.log |audit2why
+
+Research rules alrealy write per type:
+
+    # sesearch -A -s lib_t 
 
 ## Fixing problems
 
