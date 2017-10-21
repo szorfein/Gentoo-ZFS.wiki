@@ -54,7 +54,7 @@ We compare the two lines, look `-maes` on the first line. Not present on second 
 ---
 > # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
 ```
-The intruder is `-mprfchw` on second line wich is enable, we add on line above.
+The intruder is `-mprfchw` on second line which is enable, we add on a first line.
 
     # gcc -fverbose-asm -march=silvermont -mno-aes -mprfchw march.cc -S
     # sed -i 1,/options\ enabled/d march.s
@@ -74,10 +74,9 @@ Now, this is `-mrdrnd`...
 ```
 Output empty, we have finally found !!!
 ```
-I'll add result to the `/etc/portage/make.conf` with `-O2 pipe` always.
+I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
-    # echo 'CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 pipe"' >> \
-      /etc/portage/make.conf
+    # echo 'CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe"' >> /etc/portage/make.conf
 
 Voila, the cpu is perfectly configured !
 
