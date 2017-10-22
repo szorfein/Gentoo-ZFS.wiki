@@ -282,5 +282,5 @@ A simple reset of log file will help
     # cat "" >/var/log/audit/audit.log
     # systemctl start auditd
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) |
 |:--------------------------------|--------------------------------:|

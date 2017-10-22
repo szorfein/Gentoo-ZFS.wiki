@@ -24,46 +24,46 @@ Check format-zfs -h for more examples.
 ### Manually
 
     # zpool create \
-    -o ashift=12 \
-    -O atime=off -O compression=lz4 \
-    -O normalization=formD \
-    -O mountpoint=/ -O canmount=off \
-    -O xattr=sa -O acltype=posixacl \
-    -O devices=off -O setuid=off \
-    -R /mnt zfsforninja \
-    /dev/disk/by-id/ata-ST...
+      -o ashift=12 \
+      -O atime=off -O compression=lz4 \
+      -O normalization=formD \
+      -O mountpoint=/ -O canmount=off \
+      -O xattr=sa -O acltype=posixacl \
+      -O devices=off -O setuid=off \
+      -R /mnt zfsforninja \
+      /dev/disk/by-id/ata-ST...
 
 ## RAID-Z
 
 An example with 4 disks:
 
     # zpool create \
-    -o ashift=12 \
-    -O atime=off -O compression=lz4 \
-    -O normalization=formD \
-    -O mountpoint=/ -O canmount=off \
-    -O xattr=sa -O acltype=posixacl \
-    -O devices=off -O setuid=off \
-    -R /mnt <pool name> \
-    raidz \
-    /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A \
-    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KDGY \
-    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
-    /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
+      -o ashift=12 \
+      -O atime=off -O compression=lz4 \
+      -O normalization=formD \
+      -O mountpoint=/ -O canmount=off \
+      -O xattr=sa -O acltype=posixacl \
+      -O devices=off -O setuid=off \
+      -R /mnt <pool name> \
+      raidz \
+      /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A \
+      /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KDGY \
+      /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0JKRR \
+      /dev/disk/by-id/ata-ST3000DM001-9YN166_S1F0KBP8
 
 ## SSD
 
 If you have one or more, add cache & log:
 
     # zpool add zfsforninja \
-    log /dev/disk/by-id/ata-KINGSTON...-part1
-    cache /dev/disk/by-id/ata-KINGSTON...-part2
+      log /dev/disk/by-id/ata-KINGSTON...-part1 \
+      cache /dev/disk/by-id/ata-KINGSTON...-part2
 
 SSD Mirror (2 SSD) (optional):
 
     # zpool add zfsforninja \
-    log mirror <device-id-1>-part1 <device-id-2>-part1 \
-    cache mirror <device-id-1>-part2 <device-id-2>-part2
+      log mirror <device-id-1>-part1 <device-id-2>-part1 \
+      cache mirror <device-id-1>-part2 <device-id-2>-part2
   
 ## Create datasets
 
@@ -111,10 +111,10 @@ Databases: [refs](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databas
 Add swap with a size of 4G and zle as compression (this is the more lighter):
 
     # zfs create -V 4G -b $(getconf PAGESIZE) \
-    -o compression=lze \
-    -o logbias=throughput -o sync=always \
-    -o primarycache=metadata -o secondarycache=none \
-    -o com.sun:auto-snapshot=false zfsforninja/swap
+      -o compression=lze \
+      -o logbias=throughput -o sync=always \
+      -o primarycache=metadata -o secondarycache=none \
+      -o com.sun:auto-snapshot=false zfsforninja/swap
 
 Next, we chroot for install gentoo.
 
