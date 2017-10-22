@@ -122,5 +122,5 @@ Or you can test automatic configuration if it doesn\'t work:
 
 Xorg try to load a wrong driver, you need configs files into `/etc/X11/xorg.conf.d/`, at least for a `Device section`.  
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/after/) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|
