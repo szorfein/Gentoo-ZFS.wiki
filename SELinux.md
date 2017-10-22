@@ -158,15 +158,17 @@ Else for list a `dontaudit` message, you can use `ausearch`:
 
     # ausearch --dontaudit 
 
+If audit don't show a specific error message, it because the program is not support by SELinux for now then it's necessary to write a policy manually, you can look [here](https://github.com/TresysTechnology/refpolicy/wiki/GettingStarted).
+
 ## Relabel manually
 
-Use chcon if restorecon fail to relabel a directory:
+Example of use `chcon`, whitch allow us to test a label on a file or directory.
 
     # chcon -v -R --type=stuff_t /home/ninja
     # chcon -v -R --role=stuff_r /home/ninja
     # chcon -v -R --user=stuff_u /home/ninja
 
-To make the security context changes permanent, use `semanage fcontext`.
+Example to make the security context permanent, use `semanage fcontext`.
 
     # semanage fcontext -a -t httpd_sys_content_t -r "s0-s0:c1" "/srv/backend1(/.*)?"
 
@@ -279,7 +281,7 @@ Finally reboot. On enforcing mode, you can't use `setenforce 0`, then be sure.
 
 A simple reset of log file will help
 
-    # cat "" >/var/log/audit/audit.log
+    # cat >/var/log/audit/audit.log
     # systemctl start auditd
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) |
