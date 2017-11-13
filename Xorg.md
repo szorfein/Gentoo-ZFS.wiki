@@ -12,10 +12,6 @@ You should do some research here, add compile flags and reinstall `mesa`.
 
 ## Xorg [ref](https://wiki.gentoo.org/wiki/Non_root_Xorg)
 
-Xorg must be compile with `suid` for work with selinux.
-
-    # echo "x11-base/xorg-server suid" >> /etc/portage/package.use/xorg-server
-
 Add somes global use flags to `/etc/portage/make.conf`.
 
     $ sudo vim /etc/portage/make.conf
@@ -37,27 +33,7 @@ Relauch an `emerge world` for new use flags.
 
     $ sudo emerge -avDN @world
 
-The last command has normally install `sec-policy/selinux-xserver` but if the module is not automatically install...
-
-    $ sudo semodule -i /usr/share/selinux/targeted/xserver.pp
-    $ sudo semodule -i /usr/share/selinux/targeted/wm.pp
-
-This module install new boolean too, look `semanage boolean -l |grep X`, we'll enable somes.
-
-    $ sudo setsebool -P allow_polyinstantiation on
-    $ sudo setsebool -P xserver_object_manager on
-    $ sudo setsebool -P xserver_sysadm_login on
-    $ sudo setsebool -P user_direct_mouse on
-
-Relabel the system, boolean have enable new types.
-
-    $ sudo rlpkg -a -r -v
-
 ## Desktop manager
-
-**I3 dont work with Selinux for now with normal user, it work as root only, i look for write a custom policy**
-
-**Gnome is probably the best supported wm for selinux (is the case on Fedora, Red Hat at least)**
 
 Install your favorite desktop manager. `i3-gaps` for me.
 
@@ -122,5 +98,9 @@ Or you can test automatic configuration if it doesn\'t work:
 
 Xorg try to load a wrong driver, you need configs files into `/etc/X11/xorg.conf.d/`, at least for a `Device section`.  
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
+### Xorg refuse to start (2) :)
+
+Try to enable `suid` use flag and recompile him.
+
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|

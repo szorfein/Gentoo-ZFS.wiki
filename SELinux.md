@@ -1,3 +1,11 @@
+Before install SELinux, you should be sure what you do. All programs which no supported will be blocked !  
+So yes, we can write a module for authorize them, but if you are a beginner, write your own module is a task extremely complex, depend of program. For an example, read [this](https://github.com/TresysTechnology/refpolicy/tree/master/policy/modules)
+
+If you want search what programs is actually auth by SELinux, look at `/usr/portage/sec-policy`.
+
+For a desktop use, AppArmor is a bit less difficult.  
+And in despite everything, if you are ready... :)
+
 ## Targeted policy
 
 We need change `SELINUXTYPE` to targeted (work best with systemd for now).
@@ -243,7 +251,7 @@ After look logfile, i recover errors like:
       ...avc: denied { read } for pid=XXX scontext=selinux_u:staff_r:staff_sudo_t
         tcontext=system_u:object_r:etc_runtime_t tclass=file
 
-And with this information, we can write a module.
+And with theses messages, we can write a module (i prefix with `x_` cause the module sudo alrealy exist).
 
     # cd ~/selinux_mods
     # vim x_sudo.te
@@ -265,7 +273,31 @@ Control than sudo work to enforcing mode !
 
     # setenforce 1
 
-## Boot to enforce mode
+## With Xorg.
+
+Back to permissive if any, `setenfore 0`, Xorg must be compile with `suid` use flag to work with SELinux.  
+
+    # echo "x11-base/xorg-server suid" >> /etc/portage/package.use/xorg-server
+    # emerge -av xorg-server
+
+The last command has normally install `sec-policy/selinux-xserver` but if the module is not automatically install...
+
+    $ sudo semodule -i /usr/share/selinux/targeted/xserver.pp
+    $ sudo semodule -i /usr/share/selinux/targeted/wm.pp
+
+The module `wm.pp` enable support for `openbox`, `gnome-shell`, `metacity` and `twm` for now. (look [here](https://github.com/TresysTechnology/refpolicy-contrib/blob/2f48ce4c9e95c253cacc209f847616ffab7465a8/wm.fc)   
+New modules have install new SELinux boolean too, look `semanage boolean -l |grep X`, we'll enable somes.
+
+    $ sudo setsebool -P allow_polyinstantiation on
+    $ sudo setsebool -P xserver_object_manager on
+    $ sudo setsebool -P xserver_sysadm_login on
+    $ sudo setsebool -P user_direct_mouse on
+
+And relabel the system.
+
+    $ sudo rlpkg -a -r
+
+## Boot to enforced mode
 
 Before enable this mode, try enforcing mode, log out and log back with **All** our linux accounts, try sudo, install packages, etc...  
 And then, if enforced mode is operational :), we can boot on all times:
@@ -284,5 +316,5 @@ A simple reset of log file will help
     # cat >/var/log/audit/audit.log
     # systemctl start auditd
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/) |
 |:--------------------------------|--------------------------------:|

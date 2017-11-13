@@ -1,6 +1,3 @@
-
-**Nothing has been test in this page with SELinux ! be careful.**
-
 ## Enable swap
 
 **Unencrypted:** 
@@ -129,6 +126,7 @@ REMOVE:
 
 ## Troubleshooting
 
+<!--
 ### Refs
 
 https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
@@ -136,6 +134,7 @@ https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
 https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/  
 and many many more...
+-->
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) |
 |:--------------------------------|--------------------------------:|
