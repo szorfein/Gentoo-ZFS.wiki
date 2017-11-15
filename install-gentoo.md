@@ -30,6 +30,7 @@ Find the arch of your cpu.
 Create two files, they will serve us to find the good options.
 
     # touch native.cc march.cc
+    # gcc -fverbose-asm -march=native native.cc -S
 
 Compile them, replace `march` with the result above.
  
