@@ -111,7 +111,7 @@ Databases: [refs](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databas
 Add swap with a size of 4G and zle as compression (this is the more lighter):
 
     # zfs create -V 4G -b $(getconf PAGESIZE) \
-      -o compression=lze \
+      -o compression=zle \
       -o logbias=throughput -o sync=always \
       -o primarycache=metadata -o secondarycache=none \
       -o com.sun:auto-snapshot=false zfsforninja/swap
