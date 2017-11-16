@@ -6,7 +6,7 @@ If you want search what programs is actually auth by SELinux, look at `/usr/port
 For a desktop use, AppArmor is a bit less difficult.  
 And in despite everything, if you are ready... :)
 
-## Do a ZFS snapshot
+## Do a ZFS snapshot
 
 Just a precaution here, in case if SELinux is too scary.
 
@@ -167,8 +167,8 @@ Research rules alrealy write per type:
 
 ## Fixing problems
 
-Sometimes, AVC denial messages may not be logged when SELinux denies access making the task of debug impossible !!  
-To temporarily disable `dontaudit`:
+Sometimes, somes SELinux module use `dontaudit` to hide denied AVC message from log.
+To temporarily disable that:
  
     # semodule -DB
 
@@ -180,7 +180,7 @@ Else for list a `dontaudit` message, you can use `ausearch`:
 
     # ausearch --dontaudit 
 
-If audit don't show a specific error message, it because the program is not support by SELinux for now then it's necessary to write a policy manually, you can look [here](https://github.com/TresysTechnology/refpolicy/wiki/GettingStarted).
+If audit don't show a specific message for you preferred program, it because the program is not supported by SELinux for now then it's necessary to write our own module, you can look [here](https://github.com/TresysTechnology/refpolicy/wiki/GettingStarted) to start...
 
 ## Relabel manually
 
