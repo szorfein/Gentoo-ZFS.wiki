@@ -136,5 +136,5 @@ https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/
 and many many more...
 -->
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/privacy) |
 |:--------------------------------|--------------------------------:|

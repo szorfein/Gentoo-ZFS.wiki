@@ -15,11 +15,13 @@ Wiki ready, last complete 10032017.
 - **[Step 9](https://github.com/szorfein/Gentoo-ZFS/wiki/configure)** - Configure Gentoo.  
 - **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg)** - Xorg.
 - **[Step 11](https://github.com/szorfein/Gentoo-ZFS/wiki/After)** - Configure in depth.
-- **[Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor)** - AppArmor (optional).
-- **[Step 13](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux)** - SELinux (optional).
+- **[Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/privacy)** - Privacy (optional).
+- **[Step 13](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor)** - AppArmor (optional).
+- **[Step 14](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux)** - SELinux (optional).
 
 ## Contribute
 
 You can help to:  
 + Improve English language.
++ Test, post issue with feedback.
 
