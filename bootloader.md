@@ -64,7 +64,7 @@ Finally, it look like this, of course non encryption doesn't have `luks=` part:
 
 ## Build initramfs
 
-Generate initramfs both command bellow should work for BIOS and UEFI, you have need know your kernel version:
+Generate initramfs both command bellow should work for BIOS and UEFI, you have to know your kernel version:
 
     # ls -l /lib/modules/
         4.9.24-hardened
@@ -88,7 +88,7 @@ Emerge grub:
 Add systemd to GRUB for next reboot, we install system on the next chapter.
 
     # vim /etc/default/grub
-    GRUB_CMDLINE_LINUX="init=/usr/lib/systemd/systemd"
+      GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd"
 
 Install Grub on the disk.
 
