@@ -113,18 +113,18 @@ Some apps that can be usefull:
 
 ## User and Group
 
-Define group and create new user:
+Define group and create new user, named for example `ninja`:
 
     # groupadd -g 666 procr
-    # useradd -m -G users,wheel,audio,video -s /bin/zsh user
-    # chown -R <user>:<user> /home/<user>
+    # useradd -m -G users,wheel,audio,video -s /bin/zsh ninja
+    # chown -R ninja:ninja /home/ninja 
     # gpasswd -a root procr
     # gpasswd -a portage wheel
 
-Define user password:
+Define our passwords:
 
     # passwd root
-    # passwd user
+    # passwd ninja
 
 ## Reboot
 
