@@ -6,6 +6,18 @@ If you want search what programs is actually auth by SELinux, look at `/usr/port
 For a desktop use, AppArmor is a bit less difficult.  
 And in despite everything, if you are ready... :)
 
+## Do a ZFS snapshot
+
+Just a precaution here, in case if SELinux is too scary.
+
+    # zfs snapshot zfsforninja@beforeSelinux
+
+if need back here:
+
+    # zfs rollback zfsforninja@beforeSelinux
+
+Ok, we can continous.
+
 ## Targeted policy
 
 We need change `SELINUXTYPE` to targeted (work best with systemd for now).
@@ -110,16 +122,18 @@ Sudo:
 
 ## Create your own modules lab
 
-    # cd
-    # mkdir selinux_mods && cd selinux_mods
-    # cp /usr/share/selinux/targeted/include/Makefile ./
+It's better to use a normal user for write policy.
+
+    $ cd
+    $ mkdir selinux_mods && cd selinux_mods
+    $ cp /usr/share/selinux/targeted/include/Makefile ./
 
 Create an minimal `mymods.te`.
 
-    # echo "policy_module(mymods,1.0);" > mymods.te
-    # make mymods.pp
-    # semodule -i mymods.pp
-    # semodule -l | grep mymods
+    $ echo "policy_module(mymods,1.0);" > mymods.te
+    $ make mymods.pp
+    $ sudo semodule -i mymods.pp
+    $ sudo semodule -l | grep mymods
 
 We have create our first modules, we will improve it for the next.
 
