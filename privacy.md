@@ -32,9 +32,9 @@ Now, you can enable service for network cards (wifi and/or ethernet). `ip a|grep
 
 ## TOR
 
-TOR can be build with minimun use flag: `script` and `tor-hardening`.
+TOR can be build with minimun use flag: `seccomp` and `tor-hardening`.
 
-    # echo "net-vpn/tor scrypt tor-hardening" > /etc/portage/package.use/tor
+    # echo "net-vpn/tor seccomp tor-hardening" > /etc/portage/package.use/tor
     # emerge -av tor
    
 You need `obfs4proxy` too.
@@ -59,9 +59,15 @@ bridge obfs4 62.198.174.65:38537 B0845EAD019EC543D27951CFBC03622F4626F671
 bridge obfs4 144.217.20.138:40927 FB70B257C162BF1038CA669D568D76F5B7F0BABB
 ```
 
+Try to change bridge all week.  
 Others options:
 
 ```
+# basic setting
+User Tor
+PIDFile /var/run/tor/tor.pid
+Log notice stdout
+
 CircuitBuildTimeout 30
 NumEntryGuards 6
 KeepalivePeriod 60
@@ -73,9 +79,15 @@ NumCPUs 2
 
 # More protection 
 Sandbox 1
-```
 
-Try to change bridge all week.
+# Stream isolation
+## default
+SocksPort 127.0.0.1:9050
+## gpg client
+SocksPort 127.0.0.1:9100
+## privoxy
+SocksPort 127.0.0.1:9150
+```
 
 Enable service
 
@@ -83,11 +95,48 @@ Enable service
 
 If you want to know more about configure tor, look on [gentoo](https://wiki.gentoo.org/wiki/Tor)
 
-## Privoxy 
-
 ## Dnscrypt-proxy
 
+Install only the version from my repository, that use systemd socket and more.
+
+    # emerge -av dnscrypt-proxy::ninjatools
+
+After, you need found a dns resolver in list `/usr/share/dnscrypt-proxy/dnscrypt-resolvers.cvs`.
+Example with the first in the list. It preferrary to choose one in your country or close.
+
+```
+adguard-dns-family-ns1,"Adguard DNS Family Protection 1","Adguard DNS with safesearch and adult content blocking","Anycast","",https://adguard.com/en/adguard-dns/overview.html,1,no,yes,no,176.103.130.132:5443,2.dnscrypt.family.ns1.adguard.com,B831:5DD7:B14B:6EE3:20A4:70DC:2ED6:B1AA:398C:C9E5:86F8:5D45:45D6:B8C9:B500:5ABA,pk.family.ns1.adguard.com
+```
+Edit `/etc/conf.d/dnscrypt-proxy`
+
+    # vim /etc/conf.d/dnscrypt-proxy
+
+```
+DNSCRYPT_LOCALIP=127.0.0.1
+# Here, choose a port different of 53 (reserved to unbound)
+# choose one between 45000-60000
+DNSCRYPT_LOCALPORT=50101
+DNSCRYPT_USER=dnscrypt
+DNSCRYPT_OPTIONS="--ephemeral-keys"
+DNSCRYPT_RESOLVER_NAME=adguard-dns-family-ns1
+DNSCRYPT_RESOLVERS_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
+```
+
+Edit `/lib/systemd/system/dnscrypt-proxy.socket` for set your localport.
+
+```
+[Socket]
+ListenStream=127.0.0.1:50101
+ListenDatagram=127.0.0.1:50101
+```
+
+Service is ready to start: 
+    # systemctl enable dnscrypt-proxy
+    # systemctl start dnscrypt-proxy`
+
 ## Unbound
+
+## Privoxy 
 
 ## Secure Shell
 
