@@ -25,8 +25,8 @@ WantedBy=multi-user.target
 
 Now, you can enable service for network cards (wifi and/or ethernet). `ip a|grep BROAD|awk '{print $2}'` to find them. You will have a new random MAC address on each boot.
 
-    # systemctl enable macspoof\@eth0.service
-    # systemctl enable macspoof\@wlp2s0.service
+    # systemctl enable macspoof@eth0.service
+    # systemctl enable macspoof@wlp2s0.service
 
 ## TOR
 
@@ -84,14 +84,14 @@ Edit `/etc/conf.d/dnscrypt-proxy`
     # vim /etc/conf.d/dnscrypt-proxy
 
 ```
-DNSCRYPT\_LOCALIP=127.0.0.1
+DNSCRYPT_LOCALIP=127.0.0.1
 # Here, choose a port different of 53 (reserved to unbound)
 # choose one between 45000-60000
-DNSCRYPT\_LOCALPORT=50101
-DNSCRYPT\_USER=dnscrypt
-DNSCRYPT\_OPTIONS="--ephemeral-keys"
-DNSCRYPT\_RESOLVER\_NAME=adguard-dns-family-ns1
-DNSCRYPT\_RESOLVERS\_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
+DNSCRYPT_LOCALPORT=50101
+DNSCRYPT_USER=dnscrypt
+DNSCRYPT_OPTIONS="--ephemeral-keys"
+DNSCRYPT_RESOLVER_NAME=adguard-dns-family-ns1
+DNSCRYPT_RESOLVERS_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
 ```
 
 Edit `/lib/systemd/system/dnscrypt-proxy.socket` for set your localport.
@@ -160,7 +160,7 @@ Install privoxy:
 
     # emerge -av privoxy
 
-Download my custom script `[privoxy-blocklist.sh](https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh)`
+Download my custom script privoxy-blocklist.sh.
 
     # curl https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh
     # chmod +x privoxy-blocklist.sh
@@ -168,7 +168,7 @@ Download my custom script `[privoxy-blocklist.sh](https://raw.githubusercontent.
 
 Files are downloaded and converted into `/tmp/privoxy` and need to move at `/etc/privoxy`.
 
-    # mv /tmp/privoxy/\*.{action,filter} /etc/privoxy
+    # mv /tmp/privoxy/*.{action,filter} /etc/privoxy
 
 Edit `/etc/privoxy/config` to enable theses files:
 
