@@ -131,10 +131,56 @@ ListenDatagram=127.0.0.1:50101
 ```
 
 Service is ready to start: 
+
     # systemctl enable dnscrypt-proxy
-    # systemctl start dnscrypt-proxy`
+    # systemctl start dnscrypt-proxy
 
 ## Unbound
+
+Start emerge unbound.
+
+    # emerge -av unbound
+
+For resolve DNS query for localhost, edit `/etc/resolvconf.conf` and uncomment `namme_server=127.0.0.1`.
+
+    # vim /etc/resolvconf.conf
+      name_server=127.0.0.1
+
+Donwload last root hint and adserver list:
+
+    # curl -o /etc/unbound/root.hints https://www.internic.net/domain/named.cache
+    # curl -o /etc/unbound/adserver https://pgl.yoyo.org/adservers/serverlist.php?hostformat=unbound&showintro=0&startdate%5Bday%5D=&startdate%5Bmonth%5D=&startdate%5Byear%5D=&mimetype=plaintext
+
+Include theses files in config under `server`:
+
+    # vim /etc/unbound/unbound.conf
+      server:
+        root-hints: "/etc/unbound/root.hints"
+        include: "/etc/unbound/adservers"
+
+Add dnscrypt-proxy in `forward-zone` with localport configure in the previous chapter:
+
+    # vim /etc/unbound/unbound.conf
+      server:
+        do-not-query-localhost: no
+      forward-zone: 
+        name: "."
+        forward-zone: 127.0.0.1@50101
+
+If you have follow this wiki from scratch, you use netctl as network setting. We should add a line for point dns query to localhost. Add on last line:
+
+    # vim /etc/netctl/<interface>-<AP>
+      ...
+      DNS=('127.0.0.1')
+
+Start service:
+
+    # systemctl enable unbound
+    # systemctl start unbound
+
+Additionnal settings, see also:
++ [archlinux](https://wiki.archlinux.org/index.php/Unbound#Forwarding_queries)
++ [calomel](https://calomel.org/unbound_dns.html)
 
 ## Privoxy 
 
