@@ -27,8 +27,8 @@ WantedBy=multi-user.target
 
 Now, you can enable service for network cards (wifi and/or ethernet). `ip a|grep BROAD|awk '{print $2}'` to find them. You will have a new random MAC address on each boot.
 
-    # systemctl enable macspoof@eth0.service
-    # systemctl enable macspoof@wlp2s0.service
+    # systemctl enable macspoof\@eth0.service
+    # systemctl enable macspoof\@wlp2s0.service
 
 ## TOR
 
@@ -141,7 +141,7 @@ Start emerge unbound.
 
     # emerge -av unbound
 
-For resolve DNS query for localhost, edit `/etc/resolvconf.conf` and uncomment `namme_server=127.0.0.1`.
+For resolve DNS query for localhost, edit `/etc/resolvconf.conf` and uncomment `name_server=127.0.0.1`.
 
     # vim /etc/resolvconf.conf
       name_server=127.0.0.1
@@ -183,6 +183,49 @@ Additionnal settings, see also:
 + [calomel](https://calomel.org/unbound_dns.html)
 
 ## Privoxy 
+
+Install privoxy:
+
+    # emerge -av privoxy
+
+Download my custom script `privoxy-blocklist.sh` [here](https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh)
+
+Files are downloaded and converted into `/tmp/privoxy` and need to move at `/etc/privoxy`.
+
+    # mv /tmp/privoxy/*.{action,filter} /etc/privoxy
+
+Edit `/etc/privoxy/config` to enable theses files:
+
+    # vim /etc/privoxy/config
+
+```
+actionsfile easyprivacy_thirdparty.script.action
+actionsfile fanboy-social.script.action
+actionsfile fanboy-annoyance.script.action
+actionsfile easyprivacy.script.action
+actionsfile easylist.script.action
+
+filterfile easyprivacy_thirdparty.script.filter
+filterfile fanboy-social.script.filter
+filterfile fanboy-annoyance.script.filter
+filterfile easyprivacy.script.filter
+filterfile easylist.script.filter
+```
+
+Other lines for tor:
+
+```
+forward-socks4a / 127.0.0.1:9100 .
+# dont forward traffic on localhost
+forward 192.168.*.*/ .
+forward 127.*.*.*/ .
+forward localhost/ .
+```
+
+Start/enable privoxy:
+
+    # systemctl enable privoxy
+    # systemctl start privoxy
 
 ## Secure Shell
 
