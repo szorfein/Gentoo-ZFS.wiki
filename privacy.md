@@ -1,5 +1,3 @@
-# In build
-
 Unfortunately, this is a big subject, i can't abord all features of privacy tools, i just talk about the minimun to enable.
 
 ## Randomize mac address
@@ -60,34 +58,7 @@ bridge obfs4 144.217.20.138:40927 FB70B257C162BF1038CA669D568D76F5B7F0BABB
 ```
 
 Try to change bridge all week.  
-Others options:
-
-```
-# basic setting
-User Tor
-PIDFile /var/run/tor/tor.pid
-Log notice stdout
-
-CircuitBuildTimeout 30
-NumEntryGuards 6
-KeepalivePeriod 60
-NewCircuitPeriod 15
-
-# Performance
-AvoidDiskWrites 1
-NumCPUs 2
-
-# More protection 
-Sandbox 1
-
-# Stream isolation
-## default
-SocksPort 127.0.0.1:9050
-## gpg client
-SocksPort 127.0.0.1:9100
-## privoxy
-SocksPort 127.0.0.1:9150
-```
+Others options, look my [torrc](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/torrc)
 
 Enable service
 
@@ -107,19 +78,20 @@ Example with the first in the list. It preferrary to choose one in your country 
 ```
 adguard-dns-family-ns1,"Adguard DNS Family Protection 1","Adguard DNS with safesearch and adult content blocking","Anycast","",https://adguard.com/en/adguard-dns/overview.html,1,no,yes,no,176.103.130.132:5443,2.dnscrypt.family.ns1.adguard.com,B831:5DD7:B14B:6EE3:20A4:70DC:2ED6:B1AA:398C:C9E5:86F8:5D45:45D6:B8C9:B500:5ABA,pk.family.ns1.adguard.com
 ```
+
 Edit `/etc/conf.d/dnscrypt-proxy`
 
     # vim /etc/conf.d/dnscrypt-proxy
 
 ```
-DNSCRYPT_LOCALIP=127.0.0.1
+DNSCRYPT\_LOCALIP=127.0.0.1
 # Here, choose a port different of 53 (reserved to unbound)
 # choose one between 45000-60000
-DNSCRYPT_LOCALPORT=50101
-DNSCRYPT_USER=dnscrypt
-DNSCRYPT_OPTIONS="--ephemeral-keys"
-DNSCRYPT_RESOLVER_NAME=adguard-dns-family-ns1
-DNSCRYPT_RESOLVERS_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
+DNSCRYPT\_LOCALPORT=50101
+DNSCRYPT\_USER=dnscrypt
+DNSCRYPT\_OPTIONS="--ephemeral-keys"
+DNSCRYPT\_RESOLVER\_NAME=adguard-dns-family-ns1
+DNSCRYPT\_RESOLVERS\_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
 ```
 
 Edit `/lib/systemd/system/dnscrypt-proxy.socket` for set your localport.
@@ -188,11 +160,15 @@ Install privoxy:
 
     # emerge -av privoxy
 
-Download my custom script `privoxy-blocklist.sh` [here](https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh)
+Download my custom script `[privoxy-blocklist.sh](https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh)`
+
+    # curl https://raw.githubusercontent.com/szorfein/dotfiles/master/bin/privoxy-blocklist.sh
+    # chmod +x privoxy-blocklist.sh
+    # ./privoxy-blocklist.sh
 
 Files are downloaded and converted into `/tmp/privoxy` and need to move at `/etc/privoxy`.
 
-    # mv /tmp/privoxy/*.{action,filter} /etc/privoxy
+    # mv /tmp/privoxy/\*.{action,filter} /etc/privoxy
 
 Edit `/etc/privoxy/config` to enable theses files:
 
@@ -212,14 +188,10 @@ filterfile easyprivacy.script.filter
 filterfile easylist.script.filter
 ```
 
-Other lines for tor:
+To enable tor:
 
 ```
-forward-socks4a / 127.0.0.1:9100 .
-# dont forward traffic on localhost
-forward 192.168.*.*/ .
-forward 127.*.*.*/ .
-forward localhost/ .
+forward-socks4a / 127.0.0.1:9150 .
 ```
 
 Start/enable privoxy:
@@ -227,7 +199,90 @@ Start/enable privoxy:
     # systemctl enable privoxy
     # systemctl start privoxy
 
+Config files for privoxy can be found on my [dots](https://github.com/szorfein/dotfiles/etc/privoxy)
+
 ## Secure Shell
+
+Last chapter with ssh, we configure ssh here and use it as a tunnel to encrypt local traffic with `autossh` (yes you can replace this part with a VPN).
+
+Emerge it, i recommend you of drop support for X and minimal as set bellow.
+
+    # echo "net-misc/openssh -X bindist" > /etc/portage/package.use/ssh
+    # emerge -av openssh
+    # emerge -av socat
+    # emerge -av autossh
+
+Next, configurations, i recommand u to use theses files:
++ [sshd\_config](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/ssh/sshd_config)
++ [ssh\_config](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/ssh/ssh_config)
+
+Generate keys:
+
+    # cd /etc/ssh
+    # rm ssh_host_*key*
+    # ssh-keygen -t ed25519 -f ssh_host_ed25519_key -N "" < /dev/null
+    # ssh-keygen -t rsa -b 4096 -f ssh_host_rsa_key -N "" < /dev/null
+
+Into user directory, execute as normal user:
+
+    $ ssh-keygen -t ed25519 -o -a 100
+    $ ssh-keygen -t rsa -b 4096 -o -a 100
+    
+Add new group:
+
+    # groupadd ssh-user
+    # usermod -aG ssh-user ninja
+
+As ever, launch service:
+
+    # systemctl enable sshd
+    # systemctl start sshd
+
+Verify than ssh work for normal user.
+
+    $ ssh username@hostname
+    $ exit
+
+Last step is to write a little script for start `autossh` when we log.
+
+    $ vim autossh.sh
+
+```sh
+#!/bin/sh
+
+autosshBin="/usr/bin/autossh"
+host=$(uname -n)
+proxy="127.0.0.1:8118"
+
+ssh="${USER:?}@${host:?}"
+
+# choose port between 45000-60000
+portWeb=46000
+
+${autosshBin} -M -0 -NL ${portWeb}:${proxy} -o TCPKeepAlive=yes ${ssh} & # web
+```
+
+`portWeb` will be your new port for join the proxy, set proxy for shell environment.
+
+    $ vim ~/.zprofile
+
+```sh
+# replace hostname with the your.
+export http_proxy="http://hostname:46000/"
+export https_proxy=${http_proxy}
+export ftp_proxy=${http_proxy}
+export rsync_proxy=${http_proxy}
+export HTTP_PROXY=${http_proxy}
+export HTTPS_PROXY=${http_proxy}
+```
+
+    $ chmod +x autossh.sh
+    $ vim ~/.xinitrc
+      ...
+      . /home/user/autossh.sh &
+
+See also:
++ [stribika](https://stribika.github.io/2015/01/04/secure-secure-shell.html)
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) |
 |:--------------------------------|--------------------------------:|
