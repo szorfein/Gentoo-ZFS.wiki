@@ -58,7 +58,7 @@ bridge obfs4 144.217.20.138:40927 FB70B257C162BF1038CA669D568D76F5B7F0BABB
 ```
 
 Try to change bridge all week.  
-Others options, look my [torrc](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/torrc)
+Others options, look my [torrc](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/tor/torrc)
 
 Enable service
 
