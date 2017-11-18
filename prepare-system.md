@@ -4,14 +4,14 @@ We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
 ## Download and control
 
-For download the stage 3, i have make somes alias command: `pullstage-xxx`, choose your favorite text web browser and give the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+For the stage 3, i have make somes alias command: `pullstage-xxx`, choose your favorite text web browser and download the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
 
     # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
 
 If you want control the checksum and gpg signature, download too:  
 
-+ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS  
-+ stage3-amd64-hardened+nomultilib-*.tar.bz2.DIGESTS.asc  
++ stage3-amd64-hardened+nomultilib-\*.tar.bz2.DIGESTS  
++ stage3-amd64-hardened+nomultilib-\*.tar.bz2.DIGESTS.asc  
 
 For download a .asc file with w3m, Shift + s and save buffer to `<file name>`
     
@@ -19,9 +19,10 @@ For download a .asc file with w3m, Shift + s and save buffer to `<file name>`
 
 Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
 
+    # gpg --recv-key 0xBB572E0E2D182910
+    # gpg --verify stage3-amd64-*.tar.bz2.DIGESTS.asc
+
 ```
-# gpg --recv-key 0xBB572E0E2D182910
-# gpg --verify stage3-amd64-*.tar.bz2.DIGESTS.asc
   gpg: Signature made Fri 05 Dec 2014 02:42:44 AM CET
   gpg:                using RSA key 0xBB572E0E2D182910
   gpg: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>" [unknown]
@@ -29,6 +30,8 @@ Compare signature with file in stage3-amd64-*.bz2.DIGESTS
   gpg:          There is no indication that the signature belongs to the owner.
   Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
 ```
+
+Only look `Good signature` here, you can compare fingerprint [here](https://www.gentoo.org/downloads/signatures/)
 
 ## Extract
 
@@ -53,13 +56,13 @@ For encrypted system, umount flash device.
     # mkdir -p /mnt/boot/efi
     # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot/efi
 
-## Configuration before chroot
+## Config files
 
 Generate fstab with archlinux tool `genfstab`: 
 
     # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
-Clone my repository for copy config files, i have alrealy set the profile for use systemd and selinux. 
+Clone my repository for copy config files, it contains the profile for use systemd and selinux and others thing. 
 
     # cd /mnt/root
     # git clone https://github.com/szorfein/Gentoo-ZFS.git
@@ -69,33 +72,45 @@ Copy files:
     # cp -L /etc/resolv.conf /mnt/etc/
     # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/* /mnt/
 
-Control some variables from /mnt/etc/portage/make.conf:
+## make.conf
+
+Control somes variable of the `/mnt/etc/portage/make.conf` file:
 
     # vim /mnt/etc/portage/make.conf
-    MAKEOPTS="-j3" # set '-j1' if you have only 2G RAM.
-    LINGUAS="fr fr_FR" # set you language
-    L10N="fr" 
-    GRUB_PLATFORMS="pc" # 'pc' for bios, 'efi-64' for uefi
-    INPUT_DEVICES="evdev" # add 'synaptics' for laptop.
+
+```sh
+MAKEOPTS="-j3" # set '-j1' if you have only 2G RAM.
+LINGUAS="fr fr_FR" # set you language
+L10N="fr" 
+GRUB_PLATFORMS="pc" # 'pc' for bios, 'efi-64' for uefi
+INPUT_DEVICES="libinput" # add 'synaptics' if you use a touchpad.
+```
 
 + List of use flag possible are in `/mnt/usr/portage/profile/use.desc`.  
-+ List for LINGUAS,L10N,VIDEO_CARD,CPU_FLAGS_x86 and INPUT_DEVICES (and many more) are into `/mnt/usr/portage/profile/desc/`.
++ List for LINGUAS,L10N,VIDEO\_CARD,CPU\_FLAGS\_x86 and INPUT\_DEVICES (and many more) are into `/mnt/usr/portage/profile/desc/`.
 
-**CFLAGS:** We configure CFLAGS in next chapter.
+**CFLAGS and CPU_FLAGS_X86:** We configure in next chapter.
 
-**Non Encryption:** Need uncomment 2 lines:
+## Global use flags
+
+Always into make.conf, you need uncomment lines bellow, depend of if you use encryption or not. The content may change but the file from repository is more up-to-date.
+
+**Non Encryption:**
     
-    # vim /mnt/etc/portage/make.conf
-      USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
-        ssl acl openssl gpg cracklib zlib lz4 ncurses"
+```
+# Only secure system but not encrypted
+USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+  ssl acl openssl gpg cracklib zlib lz4 ncurses"
+```
 
-**Encryption:** Need uncomment 3 lines:
+**Encryption:**
 
-    # vim /mnt/etc/portage/make.conf
-      # For secure and encrypted system
-      USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
-        ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
-        ncurses device-mapper gnupg"
+```
+# For secure and encrypted system
+USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
+  ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
+  ncurses device-mapper gnupg"
+```
 
 ## Chroot
 
