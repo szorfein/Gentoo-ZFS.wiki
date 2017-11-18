@@ -10,7 +10,7 @@ It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pe
 
 ## CPU flags [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
 
-The full list of supported flags can be found with `cat /proc/cpuinfo` but we Install app-portage/cpuid2cpuflags:
+The full list of supported flags can be found with `cat /proc/cpuinfo` but we Install app-portage/cpuid2cpuflags who will list those used by gentoo:
 
     # emerge -av app-portage/cpuid2cpuflags
     # cpuid2cpuflags
@@ -44,6 +44,7 @@ Compile them, replace `march` with the result above.
 ---
 > # -maccumulate-outgoing-args -malign-stringops -mcx16 -mfancy-math-387
 ```
+
 We compare the two lines, look `-maes` on the first line. Not present on second line, we need disable it, replace `-m` with `-mno-`.  We do it until the ouput return nothing.
 
     # gcc -fverbose-asm -march=silvermont -mno-aes march.cc -S
@@ -55,6 +56,7 @@ We compare the two lines, look `-maes` on the first line. Not present on second 
 ---
 > # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
 ```
+
 The intruder is `-mprfchw` on second line which is enable, we add on a first line.
 
     # gcc -fverbose-asm -march=silvermont -mno-aes -mprfchw march.cc -S
@@ -66,6 +68,7 @@ The intruder is `-mprfchw` on second line which is enable, we add on a first lin
 ---
 > # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
 ```
+
 Now, this is `-mrdrnd`...
 
     # gcc -fverbose-asm -march=silvermont -mno-aes -mprfchw -mrdrnd march.cc -S
@@ -75,15 +78,17 @@ Now, this is `-mrdrnd`...
 ```
 Output empty, we have finally found !!!
 ```
+
 I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
     # echo 'CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe"' >> /etc/portage/make.conf
 
-Voila, the cpu is perfectly configured !
+Voila, the cpu is now correctly configured.
 
 ## Hardened sources
 
-Unmask hardened-sources, we going to install.
+Unmask hardened-sources, we going to install.  
+Hardened-sources is masked cause new patch of grsecurity are available to customers only but it still works on kernel version \<=4.9.
 
     # mkdir -p /etc/portage/package.unmask
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
@@ -99,12 +104,11 @@ Open a new window with tmux - Ctrl + a + c.
     # emerge --unmerge eudev
     # emerge --ask --update --deep --newuse @world 
 
-When install finish, delete older packages.
+And back to previous window - Ctrl + a + p.  
+When install finish (it takes some time), delete older packages.
 
     # emerge -av --depclean
     # eclean -d distfiles
-
-And back to previous window - Ctrl + a + p.
 
 ### Trouble 
 
