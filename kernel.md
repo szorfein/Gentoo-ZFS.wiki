@@ -31,12 +31,14 @@ SATA disk support is alrealy enable.
 
 If you use old disk, enable [IDE](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
 
-    CONFIG_IDE=y
-    CONFIG_IDE_GD=y
-    CONFIG_IDE_GD_ATA=y
-    #CONFIG_IDE_GD_ATAPI=y // active only for floppy drive
-    #CONFIG_BLK_DEV_IDECD=y // active only for CD/DVD drive
-    CONFIG_IDE_GENERIC=y
+```sh
+CONFIG_IDE=y
+CONFIG_IDE_GD=y
+CONFIG_IDE_GD_ATA=y
+#CONFIG_IDE_GD_ATAPI=y # active only for floppy drive
+#CONFIG_BLK_DEV_IDECD=y # active only for CD/DVD drive
+CONFIG_IDE_GENERIC=y
+```
 
 If you want to use a Cd/DVD drive:
 
@@ -44,18 +46,22 @@ If you want to use a Cd/DVD drive:
 
 If you wand MICROSD support:
 
-    CONFIG_MMC=y
-    CONFIG_MMC_BLOCK=y
-    CONFIG_MEMSTICK=y
+```sh
+CONFIG_MMC=y
+CONFIG_MMC_BLOCK=y
+CONFIG_MEMSTICK=y
+```
 
 If you use encryption, enable [LUKS](https://wiki.gentoo.org/wiki/Dm-crypt)
 
-    CONFIG_DM_CRYPT=y
-    CONFIG_CRYPTO_XTS=y
-    CONFIG_CRYPTO_AES_X86_64=y
-    CONFIG_CRYPTO_USER_API_SKCIPHER=y
-    CONFIG_CRYPTO_SERPENT=y
-    CONFIG_CRYPTO_SHA512=y
+```sh
+CONFIG_DM_CRYPT=y
+CONFIG_CRYPTO_XTS=y
+CONFIG_CRYPTO_AES_X86_64=y
+CONFIG_CRYPTO_USER_API_SKCIPHER=y
+CONFIG_CRYPTO_SERPENT=y
+CONFIG_CRYPTO_SHA512=y
+```
 
 If want read and write on a NTFS filesystem, you will need to install `sys-fs/ntfs3g` too
 
@@ -65,38 +71,43 @@ For FAT - only install sys-fs/dosfstools
 
 On recent computer, enable [UEFI](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt)
 
-    CONFIG_RELOCATABLE=y
-    CONFIG_EFI=y
-    CONFIG_EFI_STUB=y
-    CONFIG_FB_EFI=y
-    CONFIG_FRAMEBUFFER_CONSOLE=y
-    #CONFIG_EFI_VARS=n 
-    CONFIG_EFI_ESRT=y
-    CONFIG_EFI_RUNTIME_MAP=y
-    CONFIG_EFI_RUNTIME_WRAPPERS=y
-    CONFIG_EFIVAR_FS=y
+```sh
+CONFIG_RELOCATABLE=y
+CONFIG_EFI=y
+CONFIG_EFI_STUB=y
+CONFIG_FB_EFI=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+#CONFIG_EFI_VARS=n 
+CONFIG_EFI_ESRT=y
+CONFIG_EFI_RUNTIME_MAP=y
+CONFIG_EFI_RUNTIME_WRAPPERS=y
+CONFIG_EFIVAR_FS=y
+```
 
-For laptop, enable [Wifi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob_plain;f=wpa_supplicant/README)
+To enable [wifi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
 
-    CONFIG_NET=y
-    #CONFIG_CFG80211_DEFAULT_PS=n 
-    CONFIG_CFG80211_WEXT=y
-    CONFIG_WLAN=y
-    <Select the driver for your Wifi network device as Module>
-    CONFIG_CRYPTO_AES=y
-    CONFIG_CRYPTO_AES_X86_64=y
+```sh
+CONFIG_NET=y
+CONFIG_CFG80211_WEXT=y
+CONFIG_WLAN=y
+CONFIG_CRYPTO_AES=y
+CONFIG_CRYPTO_AES_X86_64=y
+```
+
+[wifi driver](https://wiki.gentoo.org/wiki/Wifi)
 
 Personal change that i made on Grsecurity:
 
-    CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
-    CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
-    CONFIG_PAX_XATTR_PAX_FLAGS=y
-    CONFIG_GRKERNSEC_PROC_GID=666
-    CONFIG_GRKERNSEC_FIFO=n   (bspwm require FIFO in /tmp, i dont have try to enable)
-    CONFIG_GRKERNSEC_EXECLOG=n (produce a lot of message, kill performance on little netbook)
-    CONFIG_GRKERNSEC_TPE=y
-    CONFIG_GRKERNSEC_TPE_INVERT=y
-    CONFIG_GRKERNSEC_TPE_GID=10
+```sh
+CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
+CONFIG_GRKERNSEC_SYMLINKOWN_GID=1006
+CONFIG_PAX_XATTR_PAX_FLAGS=y
+CONFIG_GRKERNSEC_PROC_GID=666
+CONFIG_GRKERNSEC_EXECLOG=n # produce a lot of message, kill performance on little netbook
+CONFIG_GRKERNSEC_TPE=y
+CONFIG_GRKERNSEC_TPE_INVERT=y
+CONFIG_GRKERNSEC_TPE_GID=10
+```
 
 ## Graphic card
 
@@ -112,12 +123,19 @@ Amd: (AMD has dropped the support for closed source fglrx)
 Intel:  
 [Intel](https://wiki.gentoo.org/wiki/Intel)  
 
+## Sound card
+
+[Alsa](https://wiki.gentoo.org/wiki/ALSA)  
+[Pulseaudio](https://wiki.gentoo.org/wiki/PulseAudio)  
+[Power managment](https://wiki.gentoo.org/wiki/Power_management/Soundcard)
+
 ## Other modules
 
-For find what you need to compile, it depend of your computer. The archlinux system that is on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
+For find what you need to compile, it depend of your computer. The archlinux on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
 
     # lsmod | less
 
+You have to add all modules listed left side.  
 I show you a small example if this is your first time.
 
     # lsmod
@@ -143,13 +161,13 @@ And voila, now you will have to be able to find the rest, look at the official [
 
 ## ZFS
 
-Zfs require that:
+Zfs require that, we disable `CONFIG_MODULE_COMPRESS`, it causes many problems with other packages:
 
     #CONFIG_MODULE_COMPRESS=n
     CONFIG_ZLIB_INFLATE=m
     CONFIG_ZLIB_DEFLATE=m
 
-And finish by a:
+And finish by:
 
     # make && make modules_install && make install
 
@@ -165,7 +183,7 @@ Then we need spl, zfs-kmod and zfs version 0.7.1.
 
     # emerge -av =spl-0.7.1 =zfs-kmod-0.7.1 =zfs-0.7.1-r1
 
-You have to launch this command each time you recompile the kernel !!
+You have to launch this command each time you recompile the kernel.
 
 ## Linux firmware
 
