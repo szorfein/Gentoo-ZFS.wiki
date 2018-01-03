@@ -44,20 +44,26 @@ So, you need a bridge [here](https://bridges.torproject.org/options), choice in 
 You receive a list like this:
 
 ```
-obfs4 5.150.254.232:9443 A442C6D323C381AFFD7F42199F4A8249965BBF99 cert=CBYAkenbe9V1UcwqrQCb6hPnW9u9Jui5cOkiU95IRmgsagCqvWsVLUDrORrpXcTtDnU+Iw iat-mode=0
-obfs4 62.198.174.65:38537 B0845EAD019EC543D27951CFBC03622F4626F671 cert=tq4Pmy+Vls0auLsWorYtpzFrY4LT0P4Ib7fhx5bu0EFiD+LikvlyF/9Eb//KRFIIWYiVEA iat-mode=0
-obfs4 144.217.20.138:40927 FB70B257C162BF1038CA669D568D76F5B7F0BABB cert=vYIV5MgrghGQvZPIi1tJwnzorMgqgmlKaB77Y3Z9Q/v94wZBOAXkW+fdx4aSxLVnKO+xNw iat-mode=0
+obfs4 12.11.33.133:9443 65B5BCEIJFIJIE333JIJ3I3J38C20A252F2ABBB2 cert=iJMOEGJiej+jgoijeEIGJi/gjII/gjiOIJRGjmozjmogjzoiOIJMOIZJGBOZIGOZIOOIii iat-mode=0
+obfs4 211.255.244.77:9443 01OIJFOJ1OI444O2I4O24IO4I22O2O2O2J3JO2I0 cert=E1/GieoigIEigjiEIJGIEOIoemieiogOMIHZHGIHihgh/oijmIJIEELEL+THIELljil/qa iat-mode=0
+obfs4 33.123.14.133:33746 1OI1OIJ4IJFOIJGOI2JOGJ2OII4OGJ4O2JGO4IO2 cert=AIojoirjgIIRJGORIJGOppijg+jgOIJoirgiJOIj/ijgorjOJGRJirmgjmahabbaOAII21 iat-mode=1
 ```
 
-Edit `/etc/tor/torrc`, prefix line with `bridge ` and remove part with `cert`.
+Edit `/etc/tor/torrc` and just prefix each lines with `Bridge`.
 
 ```
-bridge obfs4 5.150.254.232:9443 A442C6D323C381AFFD7F42199F4A8249965BBF99
-bridge obfs4 62.198.174.65:38537 B0845EAD019EC543D27951CFBC03622F4626F671
-bridge obfs4 144.217.20.138:40927 FB70B257C162BF1038CA669D568D76F5B7F0BABB
+Bridge obfs4 12.11.33.133:9443 65B5BCEIJFIJIE333JIJ3I3J38C20A252F2ABBB2 cert=iJMOEGJiej+jgoijeEIGJi/gjII/gjiOIJRGjmozjmogjzoiOIJMOIZJGBOZIGOZIOOIii iat-mode=0
+Bridge obfs4 211.255.244.77:9443 01OIJFOJ1OI444O2I4O24IO4I22O2O2O2J3JO2I0 cert=E1/GieoigIEigjiEIJGIEOIoemieiogOMIHZHGIHihgh/oijmIJIEELEL+THIELljil/qa iat-mode=0
+Bridge obfs4 33.123.14.133:33746 1OI1OIJ4IJFOIJGOI2JOGJ2OII4OGJ4O2JGO4IO2 cert=AIojoirjgIIRJGORIJGOppijg+jgOIJoirgiJOIj/ijgorjOJGRJirmgjmahabbaOAII21 iat-mode=1
+```
+You must add too:
+
+```
+UseBridges 1
+ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+Sandbox 0 # don't work with ClientTransportPlugin
 ```
 
-Try to change bridge all week.  
 Others options, look my [torrc](https://raw.githubusercontent.com/szorfein/dotfiles/master/etc/tor/torrc)
 
 Enable service
