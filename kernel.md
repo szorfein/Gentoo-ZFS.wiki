@@ -16,7 +16,7 @@ To enable modules, you have 3 choices:
 
 ## Old IDE support
 
-+[gentoo.org](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
++ [gentoo.org](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
 
 ## Firewall
 
