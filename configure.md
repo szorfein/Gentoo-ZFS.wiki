@@ -6,7 +6,7 @@ on [stackoverflow](https://unix.stackexchange.com/questions/414786/how-to-mitiga
     # echo "sys-devel/gcc hardened" > /etc/portage/package.use/gcc
     # emerge -av ">=gcc-8"
 
-## custom use flags
+## Custom use flags
 
 we can customize our use flags now, edit the file `/etc/portage/make.conf` to add content bellow:
 
@@ -17,7 +17,7 @@ USE="-* hardened pam xtpax xattr urandom seccomp acl pie
     libzfs rootfs kmod lz4"
 ```
 
-For encrypted system, add: cryptsetup device-mapper`.
+For encrypted system, add: `cryptsetup device-mapper`.
 
 You're free to add what you want/need, complete list of use flags are in
 `/usr/portage/profile/use.desc` and `/usr/portage/use.local.desc`. So once you
@@ -45,18 +45,20 @@ Create a symlink to /etc/mtab.
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-
 ## Locale and time
 
     # ln -sf /usr/share/zoneinfo/Region/City /etc/localtime
     # echo "fr_FR.UTF-8 UTF-8" >> /etc/locale.gen
     # echo "LANG=fr_FR.UTF-8" >> /etc/locale.conf
-    # echo "LC_COLLATE=C" >> /etc/locale.conf
 
     # locale-gen
 
     # env-update && source /etc/profile
     # locale
+
+Run hwclock to generate `/etc/adjtime`:
+
+    # hwclock --systohc
     
 ## Console font
 
@@ -136,11 +138,15 @@ Some apps that can be usefull:
 
 Define group and create new user, named for example `ninja`:
 
-    # groupadd -g 666 procr
     # useradd -m -G users,wheel,audio,video -s /bin/zsh ninja
     # chown -R ninja:ninja /home/ninja 
+
+For grsec system, add a new procr group, and add portage and root behind:
+
+    # groupadd -g 666 procr
     # gpasswd -a root procr
     # gpasswd -a portage wheel
+
 
 Define our passwords:
 
