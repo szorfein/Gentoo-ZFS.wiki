@@ -1,101 +1,65 @@
-During the last command work, we have time for compile the kernel.  
-I have a config file for kernel preconfigured **ONLY** with:
+During the last command work, we have time for compile the kernel (in theory :)).  
 
-+ [Nftables](https://wiki.gentoo.org/wiki/Nftables), [Ref1](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources)
-+ [Zfs](https://wiki.gentoo.org/wiki/ZFS), [Ref1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh), [Ref2](https://github.com/zfsonlinux/zfs/issues/1757)
-+ [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
+**Manually configuring a kernel is often seen as the most difficult procedure a Linux user ever has to perform**
+
+Advice for beginners: don't disable any default options. He's alrealy a vanilla kernel.
+
+To start, we go to kernel sources directory.
+
+    # cd /usr/src/linux
+
+To enable modules, you have 3 choices:
+
++ 1 - With make menuconfig, you can activate all modules with it and look all dependencies, but it's sometime boring to search a specific module...
++ 2 - With a text editor like vim directly on the `.config`, but many modules will be hidden.
++ 3 - And a mix between the both above, basicaly, you start with vim and when a module is hidden, you launch a make menuconfig (save - quit) to find new modules, and back on vim :)
+
+## Old IDE support
+
++[gentoo.org](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
+
+## Firewall
+
++ Nftables: [gentoo.org](https://wiki.gentoo.org/wiki/Nftables), [nftables.org](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources)
++ Iptables: [gentoo.org](https://wiki.gentoo.org/wiki/Iptables)
+
+## Security
+
 + [SELinux](https://wiki.gentoo.org/wiki/SELinux/Installation)
-+ [Systemd](https://cgit.freedesktop.org/systemd/systemd/tree/README)
++ [Apparmor](https://wiki.gentoo.org/wiki/AppArmor)
 
-Copy to /usr/src/linux if need, (you can win somes time).
+## Systemd
 
-    # cd /usr/src/linux
-    # cp /root/config .config
-    # make oldconfig
++ [freedesktop.org](https://cgit.freedesktop.org/systemd/systemd/tree/README)
++ [gentoo.org](https://wiki.gentoo.org/wiki/Systemd)
 
-You can press Enter all times.
+## LUKS - DMCRYPT
 
-## General options
++[gentoo.org](https://wiki.gentoo.org/wiki/Dm-crypt)
 
-I will list the options to not miss to be able to reboot.  
-**For beginners**: don't disable any default options. He's alrealy a vanilla kernel.
-
-Ok, go to kernel sources directory.
-
-    # cd /usr/src/linux
-    # make menuconfig ( save - quit )
-    # vim .config
-
-SATA disk support is alrealy enable.
-
-If you use old disk, enable [IDE](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
-
-```sh
-CONFIG_IDE=y
-CONFIG_IDE_GD=y
-CONFIG_IDE_GD_ATA=y
-#CONFIG_IDE_GD_ATAPI=y # active only for floppy drive
-#CONFIG_BLK_DEV_IDECD=y # active only for CD/DVD drive
-CONFIG_IDE_GENERIC=y
-```
-
-If you want to use a Cd/DVD drive:
-
-    CONFIG_BLK_DEV_SR=y
-
-If you wand MICROSD support:
-
-```sh
-CONFIG_MMC=y
-CONFIG_MMC_BLOCK=y
-CONFIG_MEMSTICK=y
-```
-
-If you use encryption, enable [LUKS](https://wiki.gentoo.org/wiki/Dm-crypt)
-
-```sh
-CONFIG_DM_CRYPT=y
-CONFIG_CRYPTO_XTS=y
-CONFIG_CRYPTO_AES_X86_64=y
-CONFIG_CRYPTO_USER_API_SKCIPHER=y
-CONFIG_CRYPTO_SERPENT=y
-CONFIG_CRYPTO_SHA512=y
-```
+## NTFS
 
 If want read and write on a NTFS filesystem, you will need to install `sys-fs/ntfs3g` too
 
     CONFIG_FUSE_FS=y
 
-For FAT - only install sys-fs/dosfstools
+For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla sources.
 
-On recent computer, enable [UEFI](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt)
+## UEFI and GPT
 
-```sh
-CONFIG_RELOCATABLE=y
-CONFIG_EFI=y
-CONFIG_EFI_STUB=y
-CONFIG_FB_EFI=y
-CONFIG_FRAMEBUFFER_CONSOLE=y
-#CONFIG_EFI_VARS=n 
-CONFIG_EFI_ESRT=y
-CONFIG_EFI_RUNTIME_MAP=y
-CONFIG_EFI_RUNTIME_WRAPPERS=y
-CONFIG_EFIVAR_FS=y
-```
++ [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt)
++ [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel)
 
-To enable [wifi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
+## Wifi
 
-```sh
-CONFIG_NET=y
-CONFIG_CFG80211_WEXT=y
-CONFIG_WLAN=y
-CONFIG_CRYPTO_AES=y
-CONFIG_CRYPTO_AES_X86_64=y
-```
++ [gentoo.org](https://wiki.gentoo.org/wiki/Wifi)
++ [w1.fi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
 
-[wifi driver](https://wiki.gentoo.org/wiki/Wifi)
+## Hardened-sources
 
-Personal change that i made on Grsecurity:
++ [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
+
+Personal change made on Grsecurity:
 
 ```sh
 CONFIG_GRKERNSEC_TPE_TRUSTED_GID=10
@@ -107,7 +71,6 @@ CONFIG_GRKERNSEC_TPE=y
 CONFIG_GRKERNSEC_TPE_INVERT=y
 CONFIG_GRKERNSEC_TPE_GID=10
 ```
-
 ## Graphic card
 
 Nvidia:  
@@ -160,7 +123,11 @@ And voila, now you will have to be able to find the rest, look at the official [
 
 ## ZFS
 
-Zfs require that, we disable `CONFIG_MODULE_COMPRESS`, it causes many problems.
++ [gentoo.org](https://wiki.gentoo.org/wiki/ZFS)
++ [zfsonlinux 1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh)
++ [zfsonlinux 2](https://github.com/zfsonlinux/zfs/issues/1757)
+
+We disable `CONFIG_MODULE_COMPRESS`, it causes many problems.
 
     #CONFIG_MODULE_COMPRESS=n
     CONFIG_ZLIB_INFLATE=y
@@ -175,12 +142,14 @@ And finish by:
 You have to found the version of zfs on archiso, to do this, return to archlinux side (Alt + left/right):
 
     # pacman -Q | grep zfs
-      zfs-linux-lts 0.7.1...
-      zfs-utils-common 0.7.1-....
+      zfs-linux-lts 0.7.8...
+      zfs-utils-common 0.7.8-....
 
-Then we need spl, zfs-kmod and zfs version 0.7.1.
+Then we need spl, zfs-kmod and zfs version 0.7.8.
 
-    # emerge -av =spl-0.7.1 =zfs-kmod-0.7.1 =zfs-0.7.1-r1
+    # emerge -av =spl-0.7.8 =zfs-kmod-0.7.8 =zfs-0.7.8
+
+If zfs 0.7.8 is not available on gentoo repo, install it from ninjatools ! `emerge -av spl::ninjatools zfs-kmod::ninjatools zfs::ninjatools`
 
 You have to launch this command each time you recompile the kernel.
 
