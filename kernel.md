@@ -130,7 +130,7 @@ Intel:
 
 ## Other modules
 
-For find what you need to compile, it depend of your computer. The archlinux on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
+To find what you need, it depend of your computer. The archlinux on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
 
     # lsmod | less
 
@@ -160,11 +160,11 @@ And voila, now you will have to be able to find the rest, look at the official [
 
 ## ZFS
 
-Zfs require that, we disable `CONFIG_MODULE_COMPRESS`, it causes many problems with other packages:
+Zfs require that, we disable `CONFIG_MODULE_COMPRESS`, it causes many problems.
 
     #CONFIG_MODULE_COMPRESS=n
-    CONFIG_ZLIB_INFLATE=m
-    CONFIG_ZLIB_DEFLATE=m
+    CONFIG_ZLIB_INFLATE=y
+    CONFIG_ZLIB_DEFLATE=y
 
 And finish by:
 

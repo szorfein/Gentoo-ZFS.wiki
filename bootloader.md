@@ -1,14 +1,14 @@
 ## Mkinitramfs-ll
 
-So, we going to install mkinitramfs-ll from my [repository](https://github.com/szorfein/ninjatools). For that, we need git for be able to synchronise.
+So, we going to install mkinitramfs-ll from my repo [ninjatools](https://github.com/szorfein/ninjatools), first we apply the dependencies.
 
-    # emerge -av dev-vcs/git
-    # mkdir /usr/local/ninjatools
-    # emaint sync -r ninjatools
+    # echo "sys-kernel/mkinitramfs-ll zfs lz4" >> /etc/portage/package.use/mkinitramfs-ll
+    # echo "sys-apps/busybox mdev" >> /etc/portage/package.use/busybox
+    # echo "media-fonts/terminus-font psf" >> /etc/portage/package.use/terminus-font
 
-Emerge mkinitramfs-ll:
+And install:
 
-    # emerge -av mkinitramfs-ll
+    # emerge -av mkinitramfs-ll-9999
 
 Dont worry about error with `CONFIG_ZFS`, this will not be a problem.  
 
@@ -60,7 +60,7 @@ Control and ajust the `/etc/mkinitramfs.conf`.
 Finally, it look like this, of course non encryption doesn't have `luks=` part:
 
     # vim /etc/mkinitramfs.conf
-      env="${env} root=zfsforninja zfs=disk1-UUID=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:/key.gpg"
+      env="${env} root=zfsforninja zfs=disk1-UUID=3a015a18-5beb-4bd6-ba6a luks=gpg:UUID=bb7e319c-9df9-4c96-96ec-79a1b4d38614:key.gpg"
 
 ## Build initramfs
 
@@ -72,23 +72,26 @@ Generate initramfs both command bellow should work for BIOS and UEFI, you have t
 **Non Encryption:**
 
     # mkinitramfs-ll.sh -k 4.9.24-hardened --hook=zfs --extension=img \
-      --keymap=fr-latin9 --font=ter-i14n
+      --keymap=fr-latin9
 
-**Encryption:**
+**Encryption:**, don't miss the keymap option if you use a non-english keyboard !
 
     # mkinitramfs-ll.sh --luks --gpg -k 4.9.24-hardened \
-      --hook=zfs --extension=img --keymap=fr-latin9 --font=ter-i14n
+      --hook=zfs --extension=img --keymap=fr-latin9
 
 ## GRUB
 
-Emerge grub:
+Emerge grub with zfs support:
 
+    # echo "sys-boot/grub libzfs" >> /etc/portage/package.use/grub
     # emerge -av grub
 
 Add systemd to GRUB for next reboot, we install system on the next chapter.
 
     # vim /etc/default/grub
       GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd"
+
+WARNING: look if file `/lib/systemd/systemd` exist, if it doesn't here, look into `/usr/lib/systemd/systemd` and make change to grub above.
 
 Install Grub on the disk.
 
@@ -99,9 +102,9 @@ For encryption, choose your USB key.
     # grub-install --target=i386-pc /dev/disk/by-id/ata-ST9500423AS_S2V0QX6A
     # grub-mkconfig -o /boot/grub/grub.cfg
 
-**UEFI:** your partition is normally alrealy mount into /boot/efi
+**UEFI:** your partition is normally alrealy mount into /boot
 
-    # grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+    # grub-install --target=x86_64-efi --efi-directory=/boot \
         --bootloader-id=gentoo
     # grub-mkconfig -o /boot/grub/grub.cfg
 
@@ -110,30 +113,6 @@ All commands must ended by:
     Installation finished. No error reported.
 
 ## Troubleshooting
-
-### Existing preserved libs
-
-```
-!!! existing preserved libs:
->>> package: sys-libs/readline-XXX
- * - /lib64/libreadline.so.6
- * - /lib64/libreadline.so.6.3
- ...
-```
-You have to install `gentoolkit` and launch an `revdevp-rebuild`
-
-    # emerge -av gentoolkit
-    # revdev-rebuild --library libreadline.so.6
-
-### Grub has fail
-
-If error concern UEFI, create entry manually with efibootmgr:
-
-    # mkdir -p /boot/efi/EFI/GENTOO
-    # cp /boot/vmlinuz-* /boot/efi/EFI/GENTOO/BOOTX64.EFI
-
-    # efibootmgr -c -d /dev/sda -p 1 -L "Gentoo" -l "\EFI\GENTOO\BOOTX64.EFI" \
-    initrd='\initramfs-genkernel-amd64-3.16.5-gentoo'
 
 If grub is complaining about this error: `grub-probe with "error: unknown filesystem"`, this is because the versions of ZFS and SPL are different from the archiso.
 
