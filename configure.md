@@ -1,3 +1,30 @@
+## GCC
+
+To limit behavior of meltdown and spectre, you should install a gcc version >= 8, details
+on [stackoverflow](https://unix.stackexchange.com/questions/414786/how-to-mitigate-the-spectre-and-meltdown-vulnerabilities-on-linux-systems).
+
+    # echo "sys-devel/gcc hardened" > /etc/portage/package.use/gcc
+    # emerge -av ">=gcc-8"
+
+## custom use flags
+
+we can customize our use flags now, edit the file `/etc/portage/make.conf` to add content bellow:
+
+```
+USE="-* hardened pam xtpax xattr urandom seccomp acl pie
+    ssl gpg openssl ssl socks5 tcpd
+    systemd udev dbus wifi
+    libzfs rootfs kmod lz4"
+```
+
+For encrypted system, add: cryptsetup device-mapper`.
+
+You're free to add what you want/need, complete list of use flags are in
+`/usr/portage/profile/use.desc` and `/usr/portage/use.local.desc`. So once you
+finish, recompile the whole system.
+
+    # emerge -avDN @world
+
 ## Fstab
 
 We must set `noauto` for encrypted disk cause we are supposed remove the usb key after boot.
@@ -18,12 +45,6 @@ Create a symlink to /etc/mtab.
 
     # ln -sf /proc/self/mounts /etc/mtab
 
-Add use flags `systemd udev` to `/etc/portage/make.conf`
-
-    # vim /etc/portage/make.conf
-      USE="... systemd udev"
-
-    # emerge -avDN @world
 
 ## Locale and time
 
