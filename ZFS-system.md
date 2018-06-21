@@ -2,6 +2,9 @@ Create our zpool.
 
 ### With a script
 
+WARNING: don't do this, i have to rewrite the script !!!, follow manually method bellow. 
+---
+
 He create zpool and datasets.
 
 ***Script not work with RAID system for now***, but may create our dataset after. You have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid-z))
@@ -79,31 +82,29 @@ If you want create all datasets with my script, it's possible with the arg -O an
 
 ### Else manually
 
-You can follow an example like this (this is what the script done), of course, replace `zfsfornija` with that you want:
+I just follow https://wiki.gentoo.org/wiki/Filesystem/Security to make this system, replace `zfsfornija` with that you want:
 
 Gentoo as root:
 
     # zfs create -o mountpoint=none -o canmount=off zfsforninja/ROOT
-    # zfs create -o mountpoint=/ zfsforninja/ROOT/gentoo
+    # zfs create -o mountpoint=/ -o setuid=on -o devices=on -o exec=on -o atime=off zfsforninja/ROOT/gentoo
 
 Add somes directory:
 
-    # zfs create -o canmount=off -o exec=off -o setuid=off zfsforninja/var
-    # zfs create -o exec=on -o setuid=on -o canmount=off zfsforninja/usr
-    # zfs create -o exec=on -o setuid=on zfsforninja/bin
-    # zfs create zfsforninja/opt
-
-    # zfs create -o setuid=off zfsforninja/usr/src 
+    # zfs create -o devices=off -o exec=off zfsforninja/var
     # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
     # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=disabled -o exec=on zfsforninja/var/tmp
 
-Home directory, you can create root behind:
+    # zfs create -o devices=off zfsforninja/usr
+    # zfs create -o devices=off zfsforninja/opt
+
+Home directory, you can create root behind, just change `-o exec=on` if you wish launch some scripts:
 
     # zfs create zfsforninja/home
-    # zfs create -o exec=on zfsforninja/home/<username>
-    # zfs create -o exec=on -o mountpoint=/root zfsforninja/home/root
+    # zfs create -o exec=off -o devices=off zfsforninja/home/<username>
+    # zfs create -o exec=off -o devices=off -o mountpoint=/root zfsforninja/home/root
 
-Databases: [refs](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases)
+Databases: [refs 1: solarisinternals.com](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases)
 
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql zfsforninja/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql zfsforninja/var/mysql
