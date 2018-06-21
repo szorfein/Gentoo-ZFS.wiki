@@ -43,29 +43,6 @@ For Restore it:
 
 Of course, a bad value here break all your device then be careful :)
 
-## Memory for compilation
-
-If you own more than 4G of RAM, use in one part for compilation:
-
-    # vim /etc/fstab
-    tmpfs /var/tmp/portage tmpfs size=2G,uid=portage,gid=portage,mode=775,noatime 0 0
-
-    # mount /var/tmp/portage
-    # echo "PORTAGE_TMPDIR="/var/tmp/notmpfs" > /etc/portage/env/notmpfs.conf
-    # mkdir /var/tmp/notmpfs
-    # chown portage:portage /var/tmp/notmpfs 
-    # chmod 775 /var/tmp/notmpfs 
-
-Some apps need to be compiled into HDD, because it uses more than 2G of Ram or acl.
-
-    # vim /etc/portage/package.env
-        sys-apps/systemd notmpfs.conf
-        dev-db/mongodb notmpfs.conf
-        sys-devel/gcc notmpfs.conf
-        dev-java/icedtea notmpfs.conf
-        app-office/libreoffice notmpfs.conf
-
-
 ## Infinality-Ultimate
 
 If you use Xorg, add some global into USE flag from make.conf:

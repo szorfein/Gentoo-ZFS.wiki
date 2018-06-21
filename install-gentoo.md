@@ -134,6 +134,26 @@ Hardened-sources is masked cause new patch of grsecurity are now available to cu
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
     # emerge -av sys-kernel/hardened-sources
 
+## RAM to help for compile
+
+If you own more than 4G of RAM (like 8G, it's nice), we will use one part for compile, it will go more fast.
+
+   # vim /etc/fstab
+   tmpfs /var/tmp/portage tmpfs size=4G,uid=portage,gid=portage,mode=755,noatime 0 0
+
+   # mount /var/tmp/portage
+
+Next, we add a notmpfs dir for programs which use more than 4G of RAM.
+
+   # echo 'PORTAGE\_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
+   # mkdir /var/tmp/notmpfs
+   # chown portage:portage /var/tmp/notmpfs
+   # chmod 775 /var/tmp/notmpfs
+
+And we can add somes HUGE programs to the list:
+
+    # echo 'www-client/chromium' >> /etc/portage/env/notmpfs.conf
+
 ## Emerge the world.
 
 Emerge the first world, we need remove `eudev` too: 
