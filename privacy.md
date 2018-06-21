@@ -249,6 +249,12 @@ Verify than ssh work for normal user.
     $ ssh username@hostname
     $ exit
 
+If you have permission error, you should add the public key to `~/.ssh/authorized_keys`.
+
+    $ cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+
+And ssh should work.
+
 Last step is to write a little script for start `autossh` when we log.
 
     $ vim autossh.sh

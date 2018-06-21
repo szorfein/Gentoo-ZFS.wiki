@@ -145,7 +145,7 @@ If you own more than 4G of RAM (like 8G, it's nice), we will use one part for co
 
 Next, we add a notmpfs dir for programs which use more than 4G of RAM.
 
-    # echo 'PORTAGE\_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
+    # echo 'PORTAGE_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
     # mkdir /var/tmp/notmpfs
     # chown portage:portage /var/tmp/notmpfs
     # chmod 775 /var/tmp/notmpfs
