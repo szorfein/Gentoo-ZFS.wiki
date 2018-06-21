@@ -2,6 +2,11 @@ Update environment:
 
     # source /etc/profile && env-update
 
+Copy the repo gentoo.conf
+
+    # mkdir --parents /mnt/gentoo/etc/portage/repos.conf
+    # cp /usr/share/portage/config/repos.conf /etc/portage/repos.conf/gentoo.conf
+
 Updates ebuild
  
 It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pentoo repository error.
@@ -85,10 +90,44 @@ I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
 Voila, the cpu is now correctly configured.
 
-## Hardened sources
+## Choose the right profile
 
-Unmask hardened-sources, we going to install.  
-Hardened-sources is masked cause new patch of grsecurity are available to customers only but it still works on kernel version \<=4.9.
+You can install my custom repository [ninjatools](https://github.com/szorfein/ninjatools), i've combine hardened and systemd profile if you whish use it.
+
+    # mkdir -p /usr/local/ninjatools
+    # vim /etc/portage/repos.conf/ninjatools
+
+```sh
+[ninjatools]
+location = /usr/local/ninjatools
+sync-type = git
+sync-uri = https://github.com/szorfein/ninjatools.git
+auto-sync = no
+```
+
+Next, we need git with curl support.
+
+    # echo "dev-vcs/git curl" > /etc/portage/package.use/git
+    # emerge -av dev-vcs/git
+
+And we sync our repository:
+
+    # emaint sync -r ninjatools
+    # eselect profile list
+      [55]  ninjatools:17.0/systemd-hardened (stable)
+
+    # eselect profile set 55
+
+## Kernel sources
+
+You have to decide if you want the normal kernel `gentoo-sources` or the `hardened sources`. 
+
+On my last install, i've use a normal gentoo-sources, simply install it with: `emerge -av gentoo-sources`, 
+but if you want the hardened kernel, follow the instruction bellow: 
+
+Unmask hardened-sources:
+
+Hardened-sources is masked cause new patch of grsecurity are now available to customers only but it still works on kernel version \<=4.9.2x.
 
     # mkdir -p /etc/portage/package.unmask
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources

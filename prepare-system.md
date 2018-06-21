@@ -4,7 +4,7 @@ We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
 ## Download the last stage3 
 
-links https://www.gentoo.org/downloads/mirrors/
+    # links https://www.gentoo.org/downloads/mirrors/
 
 After it, just choose a profile between hardened or hardened-nomultilib, depend if you whish use wine or not :)
 
@@ -56,7 +56,6 @@ For encrypted system, umount flash device.
 
 **UEFI:**
 
-    # mkdir -p /mnt/boot
     # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot
 
 ## Config files
