@@ -105,9 +105,10 @@ sync-uri = https://github.com/szorfein/ninjatools.git
 auto-sync = no
 ```
 
-Next, we need git with curl support.
+Next, we need git with curl support, be proud with `>` or `>>` symbols, there are differents :).
 
     # echo "dev-vcs/git curl" > /etc/portage/package.use/git
+    # echo 'CURL_SSL="openssl"' >> /etc/portage/make.conf
     # emerge -av dev-vcs/git
 
 And we sync our repository:
@@ -122,7 +123,7 @@ And we sync our repository:
 
 You have to decide if you want the normal kernel `gentoo-sources` or the `hardened sources`. 
 
-On my last install, i've use a normal gentoo-sources, simply install it with: `emerge -av gentoo-sources`, 
+On my last install, i've use a normal gentoo-sources, we can add apparmor or SELinux to enhance security later, simply install it with: `emerge -av gentoo-sources`, 
 but if you want the hardened kernel, follow the instruction bellow: 
 
 Unmask hardened-sources:
