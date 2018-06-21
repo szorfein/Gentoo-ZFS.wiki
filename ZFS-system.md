@@ -2,8 +2,7 @@ Create our zpool.
 
 ### With a script
 
-WARNING: don't do this, i have to rewrite the script !!!, follow manually method bellow. 
----
+**WARNING:** don't do this, i have to rewrite the script !!!, follow manually method bellow. 
 
 He create zpool and datasets.
 
@@ -25,6 +24,8 @@ A more complete example with encrypted device can be:
 Check format-zfs -h for more examples.  
 
 ### Manually
+
+Here, just change zfsforninja by what you want, i choose the same name than hostname to create a zpool.
 
     # zpool create \
       -o ashift=12 \

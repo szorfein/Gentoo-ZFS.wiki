@@ -14,6 +14,8 @@ To enable modules, you have 3 choices:
 + 2 - With a text editor like vim directly on the `.config`, but many modules will be hidden.
 + 3 - And a mix between the both above, basicaly, you start with vim and when a module is hidden, you launch a make menuconfig (save - quit) to find new modules, and back on vim :)
 
+Bellow, enable only what you need.
+
 ## Old IDE support
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
@@ -35,7 +37,13 @@ To enable modules, you have 3 choices:
 
 ## LUKS - DMCRYPT
 
-+[gentoo.org](https://wiki.gentoo.org/wiki/Dm-crypt)
++ [gentoo.org](https://wiki.gentoo.org/wiki/Dm-crypt)
+
+## Virtualization
+
++ QEMU - [gentoo.org](https://wiki.gentoo.org/wiki/QEMU)
++ XEN - [gentoo.org](https://wiki.gentoo.org/wiki/Xen)
++ VirtualBox - [gentoo.org](https://wiki.gentoo.org/wiki/Virtualbox)
 
 ## NTFS
 
