@@ -2,11 +2,14 @@ We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
     # cd /mnt
 
-## Download and control
+## Download the last stage3 
 
-For the stage 3, i have make somes alias command: `pullstage-xxx`, choose your favorite text web browser and download the last stage3-amd64-hardened+nomultilib-YYYYMMDD.tar.bz2.
+links https://www.gentoo.org/downloads/mirrors/
 
-    # pullstage3-w3m or pullstage-links or pullstage-lynx or pullstage-elinks
+After it, just choose a profile between hardened or hardened-nomultilib, depend if you whish use wine or not :)
+
++ multilib profile: `current-stage3-amd64-hardened/stage3-amd64-hardened-\*\*.tar.xz`    
++ no multilib: `current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-\*\*.tar.xz`
 
 If you want control the checksum and gpg signature, download too:  
 
@@ -35,7 +38,7 @@ Only look `Good signature` here, you can compare fingerprint [here](https://www.
 
 ## Extract
 
-    # tar xvjpf stage3-*.tar.bz2 --xattrs
+    # tar xpf stage3-*.tar.{bz2,xz} --xattrs-include='*.*' --numeric-owner
 
 Delete files download with pullstage.
 
@@ -53,8 +56,8 @@ For encrypted system, umount flash device.
 
 **UEFI:**
 
-    # mkdir -p /mnt/boot/efi
-    # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot/efi
+    # mkdir -p /mnt/boot
+    # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot
 
 ## Config files
 
@@ -62,55 +65,39 @@ Generate fstab with archlinux tool `genfstab`:
 
     # genfstab -U -p /mnt | grep boot > /mnt/etc/fstab
 
-Clone my repository for copy config files, it contains the profile for use systemd and selinux and others thing. 
-
-    # cd /mnt/root
-    # git clone https://github.com/szorfein/Gentoo-ZFS.git
-
-Copy files:
+Copy resolv.conf to use correct dns setting into gentoo chroot:
 
     # cp -L /etc/resolv.conf /mnt/etc/
-    # cp -pr /mnt/root/Gentoo-ZFS/minimal-gentoo/* /mnt/
 
 ## make.conf
 
-Control somes variable of the `/mnt/etc/portage/make.conf` file:
+You have to edit the `make.conf` now, try to keep a minimal config bellow:
 
     # vim /mnt/etc/portage/make.conf
 
 ```sh
-MAKEOPTS="-j3" # set '-j1' if you have only 2G RAM.
-LINGUAS="fr fr_FR" # set you language
+CFLAGS="-march=native -O2 -pipe"
+CXXFLAGS="${CFLAGS}"
+
+# MAKEOPTS is equal to CPU CORE|Thread than you have, set '-j1' if you have only 2G RAM.
+MAKEOPTS="-j2" 
+
+# LANGUAGE, fr or en-US or en-GB, look
+# /usr/portage/profiles/desc/l10n.desc for all possible value
 L10N="fr" 
-GRUB_PLATFORMS="pc" # 'pc' for bios, 'efi-64' for uefi
-INPUT_DEVICES="libinput" # add 'synaptics' if you use a touchpad.
+
+# 'pc' for bios, 'efi-64' for uefi
+GRUB_PLATFORMS="efi-64" 
+
+# add 'synaptics' if you use a touchpad.
+INPUT_DEVICES="libinput" 
+
+# Python setting update to 06-21-2018
+PYTHON_TARGETS="python2_7 python3_5 python3_6"
+PYTHON_SINGLE_TARGET="python3_5"
 ```
 
 + List of use flag possible are in `/mnt/usr/portage/profile/use.desc`.  
-+ List for LINGUAS,L10N,VIDEO\_CARD,CPU\_FLAGS\_x86 and INPUT\_DEVICES (and many more) are into `/mnt/usr/portage/profile/desc/`.
-
-**CFLAGS and CPU_FLAGS_X86:** We configure in next chapter.
-
-## Global use flags
-
-Always into make.conf, you need uncomment lines bellow, depend of if you use encryption or not. The content may change but the file from repository is more up-to-date.
-
-**Non Encryption:**
-    
-```
-# Only secure system but not encrypted
-USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
-  ssl acl openssl gpg cracklib zlib lz4 ncurses"
-```
-
-**Encryption:**
-
-```
-# For secure and encrypted system
-USE="-* pam tcpd pax_kernel hardened nls unicode xtpax xattr \
-  ssl acl cryptsetup gcrypt openssl gpg cracklib urandom zlib lz4 \
-  ncurses device-mapper gnupg"
-```
 
 ## Chroot
 
