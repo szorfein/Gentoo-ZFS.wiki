@@ -70,11 +70,15 @@ SSD Mirror (2 SSD) (optional):
   
 ## Create datasets
 
+WARNING: don't use my script, it should rework for the next iso but not for now ! do it manually
+
 **if you have alrealy launch format-zfs**  
 
 You can go to next step, datasets are alrealy created.
 
 ### Else with my script
+
+WARNING: don't use my script, it should rework for the next iso but not for now ! do it manually
 
 If you want create all datasets with my script, it's possible with the arg -O ans -z which do match with our zpool name:
 
