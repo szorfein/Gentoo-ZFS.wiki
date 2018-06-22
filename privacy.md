@@ -143,6 +143,7 @@ Additionnal settings, see also:
 
 Install privoxy:
 
+    # echo "net-proxy/privoxy fast-redirects client-tags threads" > /etc/portage/package.use/privoxy
     # emerge -av privoxy
 
 Download my custom script privoxy-blocklist.sh.
@@ -233,6 +234,11 @@ If you have permission error, you should add the public key to `~/.ssh/authorize
     $ cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
 
 And ssh should work.
+Permission should be controlled too:
+
+    $ chmod 700 ~/.ssh
+    $ chmod 600 ~/.ssh/*
+    $ chmod 400 ~/.ssh/authorized_keys
 
 Last step is to write a little script for start `autossh` when we log.
 
