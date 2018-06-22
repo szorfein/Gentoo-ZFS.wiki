@@ -15,23 +15,20 @@ You should do some research here, add compile flags and reinstall `mesa`.
 Add somes global use flags to `/etc/portage/make.conf`.
 
     $ sudo vim /etc/portage/make.conf
-      USE="... xcb xkb X truetype"
+      USE="... xcb xkb X"
 
-Add driver for **your** video card into `/etc/portage/package.accept_keywords/system`.
-
-    $ sudo vim /etc/portage/package.accept_keywords/system
-      x11-drivers/xf86-video-nouveau
-      x11-drivers/xf86-video-intel
+Install xorg-server
 
     $ sudo emerge -uDNav xorg-server
 
-Add linux user to group `input`, `video`.
+Once emerge finish, change some permission:
 
-    $ sudo usermod -a -G input,video ninja
+    $ sudo chown -v :input /usr/bin/Xorg
+    $ sudo chmod -v g+s /usr/bin/Xorg
 
-Relauch an `emerge world` for new use flags.
+Add our user to group video:
 
-    $ sudo emerge -avDN @world
+    $ sudo usermod -a -G video ninja
 
 ## Desktop manager
 
@@ -43,11 +40,21 @@ Procedure with my [dots](https://github.com/szorfein/dotfiles/wiki/i3-gaps)
 
 ## Configs
 
+Like we use libinput, you have to copy one file:
+
+    # cp /usr/share/X11/xorg.conf.d/40-libinput.conf /etc/X11/xorg.conf.d/
+
 You can write somes config file into `/etc/X11/xorg.conf.d/`, i put just somes example:
 
-French keyboard:
+### French keyboard
 
-    # vim 00-keyboard.conf
+Automaticaly with systemd:
+
+    # setxkbmap fr
+
+Or manually:
+
+    # vim /etc/X11/xorg.conf.d/00-keyboard.conf
       Section "InputClass"
         Identifier "system-keyboard"
         MatchIsKeyboard "on"
@@ -56,7 +63,7 @@ French keyboard:
         Option "XkbVariant" "latin9_suneadkeys"
       EndSection
 
-Video card (intel):
+### Video card (intel):
 
     # vim 20-modesetting.conf
       Section "Device"
@@ -67,27 +74,35 @@ Video card (intel):
         BusID "PCI:0:2:0"
       EndSection
 
-Touchpad for laptop:
+### Touchpad for laptop
 
-    # vim 50-synaptics.conf
+Install too:
+
+    # emerge --ask x11-misc/xdotool x11-misc/wmctrl
+
+And edit `40-libinput.conf` where you found keyword `touchpad`:
+
+    # vim /etc/X11/xorg.conf.d/40-libinput.conf
       Section "InputClass"
-        Identifier "touchpad catchall"
-        Driver "synaptics"
+        Identifier "libinput touchpad catchall"
         MatchIsTouchpad "on"
         MatchDevicePath "/dev/input/event*"
-        Option "TapButton1" "1"
-        Option "TapButton2" "3"
-        Option "TapButton3" "2"
-        Option "VertEdgeScroll" "on"
-        Option "VertTwoFingerScroll" "on"
-        Option "HorizEdgeScroll" "on"
-        Option "CoastingSpeed" "0"
+        Driver "libinput"
+	    Option "Tapping" "True"
+	    Option "TappingDrag" "True"
       EndSection
 
-Or you can test automatic configuration if it doesn\'t work:
+## Start
 
-    # X -configure
-    # mv /root/xorg.conf.new /etc/X11/xorg.conf
+To start xorg, switch on a normal user if it's not alrealy the case:
+
+    # su ninja
+
+Create a little file `~/.xinitrc`:
+
+    $ echo "exec i3" >> ~/.xinitrc
+
+And xorg should start with `startx`.
 
 ## Troubleshooting
 
@@ -97,10 +112,6 @@ Or you can test automatic configuration if it doesn\'t work:
       (EE) modeset(0): drmSetMaster failed: Permission denied
 
 Xorg try to load a wrong driver, you need configs files into `/etc/X11/xorg.conf.d/`, at least for a `Device section`.  
-
-### Xorg refuse to start (2) :)
-
-Try to enable `suid` use flag and recompile him.
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|
