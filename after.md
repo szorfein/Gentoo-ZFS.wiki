@@ -111,16 +111,34 @@ And start update with: `emerge-webrsync`
 
 ## Add or remove  pentoo for security tools
 
-ADD:
+Add repo to `/etc/portage/repos.conf/pentoo`
 
-    # mkdir /usr/local/pentoo 
-    # emaint sync -r pentoo
-    # ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer \
-    /etc/portage/package.accept_keywords/
+    $ sudo vim /etc/portage/repos.conf/pentoo
 
-REMOVE:
+```
+[pentoo]
+location = /usr/local/pentoo
+sync-type = git
+sync-uri = https://github.com/pentoo/pentoo-overlay.git
+auto-sync = no
+```
 
-    # rm /etc/portage/repos.conf/pentoo.conf
+Then, create the directory:
+
+    $ sudo mkdir /usr/local/pentoo 
+
+Sync it:
+
+    $ sudo emaint sync -r pentoo
+
+And create two symbolic link:
+
+    $ sudo ln -s /usr/local/pentoo/profiles/pentoo/base/package.accept_keywords/net-analyzer /etc/portage/package.accept_keywords/
+    $ sudo ln -s /usr/local/pentoo/profiles/pentoo/base/package.use/dev-ruby /etc/portage/package.use/
+
+You can install their package metasploit as follow:
+
+    $ sudo emerge -av metasploit::pentoo
 
 ## Troubleshooting
 
