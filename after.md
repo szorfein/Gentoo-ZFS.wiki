@@ -1,3 +1,4 @@
+
 ## Enable swap
 
 **Unencrypted:** 
@@ -18,7 +19,7 @@ Enable the swap:
 
     # swapon -av
 
-## Cryptsetup, backup your header
+## Cryptsetup, backup your header [ref: archlinux](https://wiki.archlinux.org/index.php/Dm-crypt/Device_Encryption#Manual_backup_and_restore)
 
 If you have a encryption setup, we can backup the header just in case. You wont lost all your data because the header is damaged !.  
 First Determine the key size:
@@ -42,33 +43,6 @@ For Restore it:
     # dd if=header-save.img of=/dev/disk/by-id/ata-... bs=512 count=4040
 
 Of course, a bad value here break all your device then be careful :)
-
-## Infinality-Ultimate
-
-If you use Xorg, add some global into USE flag from make.conf:
-    
-    # vim /etc/portage/make.conf
-    USE="X systemd udev infinality"
-
-Emerge:
-
-    # emerge -av eselect-infinality
-    # emerge -av fontconfig-infinality infinality-ultimate-meta
-    
-Configure Fontconfig, find `52-infinality.conf` and remove all others flags:
-
-    # eselect fontconfig list
-    # eselect fontconfig enable <52-infinality-number>
-    # eselect fontconfig disable <all others>
-
-Configure Infinality
-
-    # eselect infinality list
-    # eselect infinality set <ultimate-free number>
-    # eselect lcdfilter list
-    # eselect lcdfilter set <ultimate number>
-
-And we'll done with this.
 
 ## Emerge with GPG control
 
