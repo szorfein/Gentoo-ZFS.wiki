@@ -30,7 +30,7 @@ Now, you can enable service for network cards (wifi and/or ethernet). `ip a|grep
 
 ## TOR
 
-TOR can be build with minimun use flag: `seccomp` and `tor-hardening`.
+TOR can be build with minimun use flag: `seccomp` and `tor-hardening`, don't compile `asm` with openssl, that add bad algo NIST on tor, detail on [stribika](https://stribika.github.io/2015/01/04/secure-secure-shell.html).
 
     # echo "net-vpn/tor seccomp tor-hardening" > /etc/portage/package.use/tor
     # emerge -av tor
@@ -74,38 +74,16 @@ If you want to know more about configure tor, look on [gentoo](https://wiki.gent
 
 ## Dnscrypt-proxy
 
-Install only the version from my repository, that use systemd socket and more.
+    # echo "net-dns/dnscrypt-proxy filecaps" > /etc/portage/package.use/dnscrypt-proxy
+    # emerge -av dnscrypt-proxy
 
-    # emerge -av dnscrypt-proxy::ninjatools
+Edit the `resolv.conf`
 
-After, you need found a dns resolver in list `/usr/share/dnscrypt-proxy/dnscrypt-resolvers.cvs`.
-Example with the first in the list. It preferrary to choose one in your country or close.
-
-```
-adguard-dns-family-ns1,"Adguard DNS Family Protection 1","Adguard DNS with safesearch and adult content blocking","Anycast","",https://adguard.com/en/adguard-dns/overview.html,1,no,yes,no,176.103.130.132:5443,2.dnscrypt.family.ns1.adguard.com,B831:5DD7:B14B:6EE3:20A4:70DC:2ED6:B1AA:398C:C9E5:86F8:5D45:45D6:B8C9:B500:5ABA,pk.family.ns1.adguard.com
-```
-
-Edit `/etc/conf.d/dnscrypt-proxy`
-
-    # vim /etc/conf.d/dnscrypt-proxy
+    # vim /etc/resolv.conf
 
 ```
-DNSCRYPT_LOCALIP=127.0.0.1
-# Here, choose a port different of 53 (reserved to unbound)
-# choose one between 45000-60000
-DNSCRYPT_LOCALPORT=50101
-DNSCRYPT_USER=dnscrypt
-DNSCRYPT_OPTIONS="--ephemeral-keys"
-DNSCRYPT_RESOLVER_NAME=adguard-dns-family-ns1
-DNSCRYPT_RESOLVERS_LIST=/usr/share/dnscrypt-proxy/dnscrypt-resolvers.csv
-```
-
-Edit `/lib/systemd/system/dnscrypt-proxy.socket` for set your localport.
-
-```
-[Socket]
-ListenStream=127.0.0.1:50101
-ListenDatagram=127.0.0.1:50101
+nameserver 127.0.0.1
+options edns0 single-request-reopen
 ```
 
 Service is ready to start: 
@@ -113,6 +91,7 @@ Service is ready to start:
     # systemctl enable dnscrypt-proxy
     # systemctl start dnscrypt-proxy
 
+<!--
 ## Unbound
 
 Start emerge unbound.
@@ -159,7 +138,7 @@ Start service:
 Additionnal settings, see also:
 + [archlinux](https://wiki.archlinux.org/index.php/Unbound#Forwarding_queries)
 + [calomel](https://calomel.org/unbound_dns.html)
-
+-->
 ## Privoxy 
 
 Install privoxy:
