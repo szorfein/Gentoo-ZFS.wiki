@@ -1,6 +1,6 @@
 Welcome to the Gentoo-ZFS wiki!
 
-Wiki ready, last complete 10032017.
+Wiki ready, last complete 06-22-2018.
 
 ## Chapters
 
