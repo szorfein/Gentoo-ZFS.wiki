@@ -296,5 +296,5 @@ export HTTPS_PROXY=${http_proxy}
 See also:
 + [stribika](https://stribika.github.io/2015/01/04/secure-secure-shell.html)
 
-| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/Xorg) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) |
+| [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/after) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor) |
 |:--------------------------------|--------------------------------:|

@@ -109,7 +109,7 @@ Official keys are [here](https://wiki.gentoo.org/wiki/Project:RelEng#Keys)
 
 And start update with: `emerge-webrsync`
 
-## Add or remove  pentoo for security tools
+## Add pentoo-overlay for security tools
 
 Add repo to `/etc/portage/repos.conf/pentoo`
 
@@ -146,7 +146,6 @@ You can install their package metasploit as follow:
 ### Refs
 
 https://wiki.gentoo.org/wiki/Sakaki's_EFI_Install_Guide/Preparing_the_LUKS-LVM_Filesystem_and_Boot_USB_Key  
-https://github.com/zfsonlinux/zfs/wiki/Ubuntu-16.04-Root-on-ZFS  
 https://gitlab.com/cryptsetup/cryptsetup/wikis/FrequentlyAskedQuestions  
 https://blogofterje.wordpress.com/2012/01/14/optimizing-fs-on-sd-card/  
 and many many more...

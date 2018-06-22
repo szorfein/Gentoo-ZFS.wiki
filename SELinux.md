@@ -1,3 +1,5 @@
+WARNING: This part is not ended again (i've test only 2 days and not able to start Xorg as non root user for now with i3), you can help me to finish or wait idk time. 
+
 Before install SELinux, you should be sure what you do. All programs which no supported will be blocked !  
 So yes, we can write a module for authorize them, but if you are a beginner, write your own module is a task extremely complex, depend of program. For an example, read [this](https://github.com/TresysTechnology/refpolicy/tree/master/policy/modules)
 
