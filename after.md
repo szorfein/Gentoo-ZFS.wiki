@@ -34,6 +34,25 @@ Enable the swap:
 
     # swapon -av
 
+## Sudo
+
+    # visudo
+
+```
+User_Alias      ADMINS = ninja
+Defaults env_keep += "ftp_proxy http_proxy https_proxy no_proxy"
+ADMINS ALL=(ALL) ALL
+ADMINS ALL=(ALL) NOPASSWD: /usr/bin/systemctl poweroff,/usr/bin/systemctl reboot,/usr/bin/emerge-webrsync
+```
+
+You can disable root login too, just verify than sudo work fine before disable root:
+
+    $ sudo passwd -l root
+
+And if you need to enable root:
+
+    $ sudo passwd root
+
 ## Cryptsetup, backup your header [ref: archlinux](https://wiki.archlinux.org/index.php/Dm-crypt/Device_Encryption#Manual_backup_and_restore)
 
 If you have a encryption setup, we can backup the header just in case. You wont lost all your data because the header is damaged !.  
