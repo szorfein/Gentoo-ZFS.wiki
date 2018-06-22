@@ -1,5 +1,20 @@
+## Enable ZFS service
 
-## Enable swap
+    # systemctl enable zfs.target
+    # systemctl enable zfs-import-cache
+    # systemctl enable zfs-mount
+    # systemctl enable zfs-import.target
+
+You can turn off some feature than you don't use like sharesmb, sharenfs, dedup, etc...
+
+    # zfs set sharenfs=off zfsforninja
+    # zfs set sharesmb=off zfsforninja
+
+Dedup is nice but requiere a nice cpu and consume many RAM too, i don't need for my little netbook:
+
+    # zfs set dedup=off zfsforninja
+
+## Enable swap [ref: github](https://github.com/zfsonlinux/zfs/wiki/Ubuntu-17.10-Root-on-ZFS#step-7-configure-swap)
 
 **Unencrypted:** 
 
@@ -87,10 +102,6 @@ ADD:
 REMOVE:
 
     # rm /etc/portage/repos.conf/pentoo.conf
-
-## Enable zfs.target
-
-    # systemctl enable zfs.target
 
 ## Troubleshooting
 
