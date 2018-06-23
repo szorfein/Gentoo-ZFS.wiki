@@ -62,6 +62,7 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Wifi)
 + [w1.fi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
++ [intel driver iwlwifi](https://wiki.gentoo.org/wiki/Iwlwifi)
 
 ## Hardened-sources
 

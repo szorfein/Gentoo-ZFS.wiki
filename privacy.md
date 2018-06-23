@@ -86,6 +86,16 @@ nameserver 127.0.0.1
 options edns0 single-request-reopen
 ```
 
+Edit the config too to support DNSSEC:
+
+    # vim /etc/dnscrypt-proxy/dnscrypt-proxy.toml
+
+```
+require_dnssec = true
+require_nolog = true
+require_nofilter = true
+```
+
 Service is ready to start: 
 
     # systemctl enable dnscrypt-proxy
