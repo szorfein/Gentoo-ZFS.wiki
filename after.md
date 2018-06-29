@@ -49,7 +49,7 @@ You can disable root login too, just verify than sudo work fine before disable r
 
     $ sudo passwd -l root
 
-And if you need to enable root:
+And if you need to re-enable root (when you recompile the kernel for example):
 
     $ sudo passwd root
 

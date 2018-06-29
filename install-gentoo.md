@@ -145,6 +145,7 @@ If you own more than 4G of RAM (like 8G, it's nice), we will use one part for co
 
 Next, we add a notmpfs dir for programs which use more than 4G of RAM.
 
+    # mkdir /etc/portage/env
     # echo 'PORTAGE_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
     # mkdir /var/tmp/notmpfs
     # chown portage:portage /var/tmp/notmpfs
@@ -152,7 +153,7 @@ Next, we add a notmpfs dir for programs which use more than 4G of RAM.
 
 And we can add somes HUGE programs to the list:
 
-    # echo 'www-client/chromium' >> /etc/portage/env/notmpfs.conf
+    # echo 'www-client/chromium notmpfs.conf' >> /etc/portage/package.env
 
 ## Emerge the world.
 
