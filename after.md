@@ -23,10 +23,10 @@ Dedup is nice but requiere a nice cpu and consume many RAM too, i don't need for
 
 **Crypted swap:**
 
-Cipher is sha256 or sha512, depend of what you have choice for your root:
+Systemd should be compiled with `cryptsetup` for it work, after:
 
-    # echo "cryptswap /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256,noearly" >> /etc/crypttab
-    # echo "/dev/mapper/cryptswap none swap sw 0 0" >> /etc/fstab
+    # echo "cryptswap /dev/zvol/zfsforninja/swap /dev/urandom swap,cipher=aes-xts-plain64:sha256,size=256" >> /etc/crypttab
+    # echo "/dev/mapper/cryptswap none swap discard 0 0" >> /etc/fstab
     # systemctl daemon-reload
     # systemctl start systemd-cryptsetup@cryptswap.service
 
