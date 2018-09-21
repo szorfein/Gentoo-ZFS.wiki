@@ -1,10 +1,12 @@
 ## GCC
 
-To limit behavior of meltdown and spectre, you should install a gcc version >= 8, details
-on [stackoverflow](https://unix.stackexchange.com/questions/414786/how-to-mitigate-the-spectre-and-meltdown-vulnerabilities-on-linux-systems).
+To limit behavior of meltdown and spectre, you should install a gcc version >= 7.3, details
+on [ClipOS](https://docs.clip-os.org/clipos/kernel.html#compilation) and add `-mindirect-branch=thunk-extern` to your CFLAGS into the `make.conf`.
+
+    CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -mindirect-branch=thunk-extern -O2 -pipe" 
 
     # echo "sys-devel/gcc hardened" > /etc/portage/package.use/gcc
-    # emerge -av ">=gcc-8"
+    # emerge -av ">=gcc-7.3"
 
 ## Custom use flags
 
