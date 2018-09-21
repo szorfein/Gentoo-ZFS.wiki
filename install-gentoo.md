@@ -95,17 +95,9 @@ Voila, the cpu is now correctly configured.
 You can install my custom repository [ninjatools](https://github.com/szorfein/ninjatools), i've combine hardened and systemd profile if you whish use it.
 
     # mkdir -p /usr/local/ninjatools
-    # vim /etc/portage/repos.conf/ninjatools
+    # wget -P /etc/portage/repos.conf/ https://raw.githubusercontent.com/szorfein/ninjatools/master/ninjatools.conf
 
-```sh
-[ninjatools]
-location = /usr/local/ninjatools
-sync-type = git
-sync-uri = https://github.com/szorfein/ninjatools.git
-auto-sync = no
-```
-
-Next, we need git with curl support, be proud with `>` or `>>` symbols, there are differents :).
+Next, we need `git` with `curl` support, be proud with `>` or `>>` symbols, there are differents :).
 
     # echo "dev-vcs/git curl" > /etc/portage/package.use/git
     # echo 'CURL_SSL="openssl"' >> /etc/portage/make.conf
@@ -113,7 +105,7 @@ Next, we need git with curl support, be proud with `>` or `>>` symbols, there ar
 
 And we sync our repository:
 
-    # emaint sync -r ninjatools
+    # emaint sync --repo ninjatools
     # eselect profile list
       [55]  ninjatools:17.0/systemd-hardened (stable)
 
@@ -123,7 +115,7 @@ And we sync our repository:
 
 You have to decide if you want the normal kernel `gentoo-sources` or the `hardened sources`. 
 
-On my last install, i've use a normal gentoo-sources, we can add apparmor or SELinux to enhance security later, simply install it with: `emerge -av gentoo-sources`, 
+On my last install, i've use a normal gentoo-sources, we can add `AppArmor` or `SELinux` to enhance security later, simply install it with: `emerge -av gentoo-sources`, 
 but if you want the hardened kernel, follow the instruction bellow: 
 
 Unmask hardened-sources:
@@ -134,7 +126,7 @@ Hardened-sources is masked cause new patch of grsecurity are now available to cu
     # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
     # emerge -av sys-kernel/hardened-sources
 
-## RAM to help for compile
+## RAM to help compile
 
 If you own more than 4G of RAM (like 8G, it's nice), we will use one part for compile, it will go more fast.
 
