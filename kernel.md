@@ -64,6 +64,21 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 + [w1.fi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
 + [intel driver iwlwifi](https://wiki.gentoo.org/wiki/Iwlwifi)
 
+## Hardened
+
+Configure theses option on normal and hardened source. [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel) and don't paste comment, it just for information :)
+
+```txt
+CONFIG_AUDIT=y # AppArmor or SELinux will need.
+CONFIG_IKCONFIG=n # No need .config available at runtime.
+CONFIG_KALLSYMS=n # Only usefull for debug and attack purposes.
+CONFIG_EXPERT=y
+CONFIG_USER_NS=n # Chrome will need unless you start it with firejail !
+
+
+
+```
+ 
 ## Hardened-sources
 
 + [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)

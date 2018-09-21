@@ -44,7 +44,7 @@ Compile them, replace `march` with the result above.
     # sed -i 1,/options\ enabled/d native.s
     # diff march.s native.s
      
-```
+```txt
 < # -maccumulate-outgoing-args -maes -malign-stringops -mcx16
 ---
 > # -maccumulate-outgoing-args -malign-stringops -mcx16 -mfancy-math-387
@@ -56,9 +56,9 @@ We compare the two lines, look `-maes` on the first line. Not present on second 
     # sed -i 1,/options\ enabled/d march.s
     # diff march.s native.s
 
-```
+```txt
 < # -mpclmul -mpopcnt -mpush-args -mred-zone -msahf -msse -msse2 -msse3
----
+- - -
 > # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
 ```
 
@@ -68,9 +68,9 @@ The intruder is `-mprfchw` on second line which is enable, we add on a first lin
     # sed -i 1,/options\ enabled/d march.s
     # diff march.s native.s
 
-```
+```txt
 < # -mpclmul -mpopcnt -mprfchw -mpush-args -mred-zone -msahf -msse -msse2
----
+- - -
 > # -mpclmul -mpopcnt -mprfchw -mpush-args -mrdrnd -mred-zone -msahf -msse
 ```
 
@@ -80,9 +80,7 @@ Now, this is `-mrdrnd`...
     # sed -i 1,/options\ enabled/d march.s
     # diff march.s native.s
 
-```
-Output empty, we have finally found !!!
-```
+If output return nothing, gratz, you have finally found !!!
 
 I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
@@ -147,17 +145,32 @@ And we can add somes HUGE programs to the list:
 
     # echo 'www-client/chromium notmpfs.conf' >> /etc/portage/package.env
 
+## Before emerge the world
+
+GCC need additionnal tricks, especially to limit the behavior of [Meltow & Spectre](https://meltdownattack.com/).
+
+First you have to install a version of GCC superior or equal at 7.3, details on [ClipOS]((https://docs.clip-os.org/clipos/kernel.html#compilation).
+
+    # echo ">=sys-devel/gcc-7.3 ~amd64" > /etc/portage/package.accept_keywords/gcc
+
+And add `-mindirect-branch=thunk-extern` to your `CFLAGS` into the `make.conf`, example: 
+
+     CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -mindirect-branch=thunk-extern -O2 -pipe" 
+
+The next part will install gcc automatically.
+
 ## Emerge the world.
 
-Emerge the first world, we need remove `eudev` too: 
-Open a new window with tmux - Ctrl + a + c. 
+Emerge the first world, i recommand you to use tmux here:
+    # tmux
+
+And press Ctrl + a + c, it will create a new tab. 
 
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 
-    # emerge --unmerge eudev
     # emerge --ask --update --deep --newuse @world 
 
-And back to previous window - Ctrl + a + p.  
+Back to previous tab - Ctrl + a + p.  
 When install finish (it takes some time), delete older packages.
 
     # emerge -av --depclean
