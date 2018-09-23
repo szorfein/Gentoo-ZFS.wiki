@@ -1,5 +1,5 @@
 Create our zpool.
-
+<!--
 ### With a script
 
 **WARNING:** don't do this, i have to rewrite the script !!!, follow manually method bellow. 
@@ -24,6 +24,7 @@ A more complete example with encrypted device can be:
 Check format-zfs -h for more examples.  
 
 ### Manually
+-->
 
 Here, just change zfsforninja by what you want, i choose the same name than hostname to create a zpool.
 
@@ -70,7 +71,7 @@ SSD Mirror (2 SSD) (optional):
       cache mirror <device-id-1>-part2 <device-id-2>-part2
   
 ## Create datasets
-
+<!--
 WARNING: don't use my script, it should rework for the next iso but not for now ! do it manually
 
 **if you have alrealy launch format-zfs**  
@@ -86,7 +87,7 @@ If you want create all datasets with my script, it's possible with the arg -O an
     # format-zfs -H username -s -S 4G -O -H bob -z zfsforninja
 
 ### Else manually
-
+-->
 I just follow https://wiki.gentoo.org/wiki/Filesystem/Security to make this system, replace `zfsfornija` with that you want:
 
 Gentoo as root:
