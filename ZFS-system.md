@@ -98,28 +98,28 @@ Add somes directory:
 
     # zfs create -o devices=off -o exec=off zfsforninja/var
     # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
-    # zfs create -o com.sun:auto-snapshot=false -o compression=off -o sync=disabled -o exec=on zfsforninja/var/tmp
+    # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on zfsforninja/var/tmp
 
     # zfs create -o devices=off zfsforninja/usr
     # zfs create -o devices=off zfsforninja/opt
 
-Home directory, you can create root behind, just change `-o exec=on` if you wish launch some scripts:
+Home directory, you can create root behind and your username, just change `-o exec=on` if you wish launch some scripts:
 
-    # zfs create zfsforninja/home
-    # zfs create -o exec=off -o devices=off zfsforninja/home/<username>
-    # zfs create -o exec=off -o devices=off -o mountpoint=/root zfsforninja/home/root
+    # zfs create -o exec=off -o devices=off zfsforninja/home
+    # zfs create -o exec=on zfsforninja/home/<username>
+    # zfs create -o mountpoint=/root zfsforninja/home/root
 
 Databases: [refs 1: solarisinternals.com](http://www.solarisinternals.com/wiki/index.php/ZFS_for_Databases)
 
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql zfsforninja/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql zfsforninja/var/mysql
     
-Add swap with a size of 4G and zle as compression (this is the more lighter):
+Add a `swap` with a size of 2G (largely enough) and `zle` as compression (this is the more lighter):
 
-    # zfs create -V 4G -b $(getconf PAGESIZE) \
+    # zfs create -V 2G -b $(getconf PAGESIZE) \
       -o compression=zle \
       -o logbias=throughput -o sync=always \
-      -o primarycache=metadata -o secondarycache=none \
+      -o primarycache=metadata \
       -o com.sun:auto-snapshot=false zfsforninja/swap
 
 Next, we chroot for install gentoo.

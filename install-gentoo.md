@@ -133,7 +133,7 @@ If you own more than 4G of RAM (like 8G, it's nice), we will use one part for co
 
     # mount /var/tmp/portage
 
-Next, we add a notmpfs dir for programs which use more than 4G of RAM.
+Next, we create a `notmpfs` directory to compile programs which consume many time AND memory.
 
     # mkdir /etc/portage/env
     # echo 'PORTAGE_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
@@ -141,9 +141,15 @@ Next, we add a notmpfs dir for programs which use more than 4G of RAM.
     # chown portage:portage /var/tmp/notmpfs
     # chmod 775 /var/tmp/notmpfs
 
-And we can add somes HUGE programs to the list:
+And we add some big program to the list:
 
     # echo 'www-client/chromium notmpfs.conf' >> /etc/portage/package.env
+    # echo 'sys-devel/gcc notmpfs.conf' >> /etc/portage/package.env
+    # echo 'sys-devel/llvm notmpfs.conf' >> /etc/portage/package.env
+    # echo 'sys-devel/clang notmpfs.conf' >> /etc/portage/package.env
+    # echo 'media-libs/mesa notmpfs.conf' >> /etc/portage/package.env
+
+Later, you will add firefox or chromium here too... Generaly, if a program compile during more than 30 min, he go in the list.
 
 ## Before emerge the world
 
@@ -153,15 +159,19 @@ First you have to install a version of GCC superior or equal at 7.3, details on 
 
     # echo ">=sys-devel/gcc-7.3 ~amd64" > /etc/portage/package.accept_keywords/gcc
 
-And add `-mindirect-branch=thunk-extern` to your `CFLAGS` into the `make.conf`, example: 
+Add `-mindirect-branch=thunk-extern` and `-mindirect-branch=thunk-inline` to your `CFLAGS` into the `make.conf`, example: 
 
-     CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -mindirect-branch=thunk-extern -O2 -pipe" 
+     CFLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -mindirect-branch=thunk-extern -mindirect-branch=thunk-inline -O2 -pipe" 
+
++ `-mindirect-branch=thunk-extern` Required.
++ `-mindirect-branch=thunk-inline` Seem to be needed by LLVM, i've test without and LLVM fail to compile.
 
 The next part will install gcc automatically.
 
 ## Emerge the world.
 
 Emerge the first world, i recommand you to use tmux here:
+
     # tmux
 
 And press Ctrl + a + c, it will create a new tab. 

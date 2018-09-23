@@ -28,11 +28,11 @@ For encryption system, you will need add gnupg (static too):
 
 Now, you have to edit `/etc/mkinitramfs.conf`, unless you have a better solution, we've create two variables for store UUID of our disk.
 
-    # disk1="disk1-$(blkid /dev/disk/by-id/ata-... |awk '{print $2}')"
+    # disk1="disk1-$(blkid /dev/disk/by-id/ata-... | awk '{print $2}')"
     
-For encryption, add our usb key too (partition 2): (for usb which contain a partition, this is `awk '{print $3}')
+For encryption, add our usb key too (partition 2): (for usb which contain a partition, this is `awk '{print $3}')`
 
-    # usb1=$(blkid /dev/disk/by-id/usb-...-part2 |awk '{print $3}')
+    # usb1=$(blkid /dev/disk/by-id/usb-...-part2 | awk '{print $3}')
 
 Control these variables just in case.
 
