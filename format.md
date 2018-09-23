@@ -48,10 +48,12 @@ on an other computer, serpent-xts lenght 256 or 512 is better.
 
 Now that you know what to use, we will encrypt the disk that will host our ZFS system, you may need to change value of -h and -b argument bellow.
 
-An example with xts-plain-64:
+We will use Whirlpool as the user key hashing, it is a 512 bit hash that has been recommended by the [NESSIE](http://en.wikipedia.org/wiki/NESSIE) project
+
+An example with xts-plain-64 on poor computer (e.g: core 2):
 
     # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
-    -c aes-xts-plain64 -h sha256 -b 256 \
+    -c aes-xts-plain64 -s 256 -h sha256 \
     luksFormat /dev/disk/by-id/ata-ST...
 
     # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
@@ -60,13 +62,23 @@ An example with xts-plain-64:
 Other example with serpent-xts-plain64:
 
     # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
-    -c serpent-xts-plain64 -h sha512 -b 512 \
+    -c serpent-xts-plain64 -s 512 -h whirlpool \
     luksFormat /dev/disk/by-id/ata-ST...
 
     # gpg -qd /tmp/usb/key.gpg | cryptsetup -v --key-file=- \
     luksOpen /dev/disk/by-id/ata-ST... zfs_enc
 
 LuksOpen will open our ZFS disk and name it `zfs_enc` into `/dev/mapper/`.
+
+**Backup the header**:
+
+If your header get damaged, you cannot boot anymore, so you will backup on separate device just in case:
+
+    # cryptsetup luksHeaderBackup /dev/disk/by-id/ata-ST... --header-backup-file /tmp/luks-header.img
+
+If one day, you have to restore it:
+
+    # cryptsetup luksHeaderRestore /dev/disk/by-id/ata-ST... --header-backup-file /tmp/luks-header.img
 
 Next, we create our zpool and datasets.
 

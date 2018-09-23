@@ -53,31 +53,6 @@ And if you need to re-enable root (when you recompile the kernel for example):
 
     $ sudo passwd root
 
-## Cryptsetup, backup your header [ref: archlinux](https://wiki.archlinux.org/index.php/Dm-crypt/Device_Encryption#Manual_backup_and_restore)
-
-If you have a encryption setup, we can backup the header just in case. You wont lost all your data because the header is damaged !.  
-First Determine the key size:
-
-    # cryptsetup luksDump /dev/mapper/dm-0 | grep Payload
-      Payload offset: 4040
-
-Second, determine sector size of your device:
-
-    # fdisk -l /dev/disk/by-id/ata-... | grep Sector
-       512 bytes / 512 bytes
-
-Finally, dump that with dd:
-
-    # dd if=/dev/disk/by-id/ata-... of=header-save.img bs=512 count=4040
-
-TODO: encrypt header with gpg:
-
-For Restore it:
-
-    # dd if=header-save.img of=/dev/disk/by-id/ata-... bs=512 count=4040
-
-Of course, a bad value here break all your device then be careful :)
-
 ## Emerge with GPG control [ref: gentoo](https://wiki.gentoo.org/wiki/Handbook:AMD64/Working/Features#Validated_Gentoo_repository_snapshots)
 
     # emerge --ask app-crypt/gentoo-keys
