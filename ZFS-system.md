@@ -26,6 +26,14 @@ Check format-zfs -h for more examples.
 ### Manually
 -->
 
+You have to know the sector size of you disk:
+
+    # blockdev --getbsz /dev/disk/by-id/ata-ST...
+    4096
+
+Here, i have to format with the flag `ashift=12`, which correspond to `2^12 = 4096`.  
+If the sector size is `512`, u choose `9`, if sector size is `8096`, u choose `13`.
+
 Here, just change zfsforninja by what you want, i choose the same name than hostname to create a zpool.
 
     # zpool create \
@@ -99,7 +107,10 @@ Add somes directory:
 
     # zfs create -o devices=off -o exec=off zfsforninja/var
     # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
-    # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on zfsforninja/var/tmp
+
+For compilation on `/var/tmp/portage`, `-o primarycache=metadata` keep a lot of memory free.
+
+    # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on -o primarycache=metadata zfsforninja/var/tmp
 
     # zfs create -o devices=off zfsforninja/usr
     # zfs create -o devices=off zfsforninja/opt
@@ -115,6 +126,10 @@ Databases: [refs 1: solarisinternals.com](http://www.solarisinternals.com/wiki/i
     # zfs create -o recordsize=8K -o primarycache=metadata -o mountpoint=/var/lib/postgresql zfsforninja/var/postgres  
     # zfs create -o recordsize=16K -o mountpoint=/var/lib/mysql zfsforninja/var/mysql
     
+Torrent: 
+
+    # zfs create -o primarycache=metadata -o recordsize=16k zfsforninja/opt/torrent
+
 Add a `swap` with a size of 2G (largely enough) and `zle` as compression (this is the more lighter):
 
     # zfs create -V 2G -b $(getconf PAGESIZE) \

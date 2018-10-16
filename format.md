@@ -76,7 +76,7 @@ If your header get damaged, you cannot boot anymore, so you will backup on separ
 
     # cryptsetup luksHeaderBackup /dev/disk/by-id/ata-ST... --header-backup-file /tmp/luks-header.img
 
-If one day, you have to restore it:
+And one day, if you have to restore it:
 
     # cryptsetup luksHeaderRestore /dev/disk/by-id/ata-ST... --header-backup-file /tmp/luks-header.img
 

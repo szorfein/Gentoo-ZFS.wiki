@@ -142,6 +142,7 @@ CONFIG_INTEL_TXT=n
 CONFIG_HARDENED_USERCOPY=y # preventing classes of heap overflow exploits and information leaks.
 CONFIG_HARDENED_USERCOPY_FALLBACK=n
 CONFIG_SECURITY=y
+CONFIG_HIBERNATION=n # Enabling this allows replacement of running kernel.
 ```
 
 Specific to **Hardened**

@@ -7,11 +7,25 @@ Copy the repo gentoo.conf
     # mkdir --parents /mnt/gentoo/etc/portage/repos.conf
     # cp /usr/share/portage/config/repos.conf /etc/portage/repos.conf/gentoo.conf
 
+Change two things into the `repos.conf`, from:
+
+```sh
+sync-uri = rsync://rsync.gentoo.org/gentoo-portage
+auto-sync = yes
+```
+To:
+
+```sh
+sync-uri =
+auto-sync = no 
+```
 Updates ebuild
  
 It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pentoo repository error.
 
-    # emerge-webrsync
+    # PORTAGE_GPG_DIR="/tmp" FEATURES="webrsync-gpg" emerge-webrsync --keep
+
+`PORTAGE_GPG_DIR` is unimportant here like gpg is currently not install.
 
 ## CPU flags [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
 
@@ -159,12 +173,7 @@ First you have to install a version of GCC superior or equal at 7.3, details on 
 
     # echo ">=sys-devel/gcc-7.3 ~amd64" > /etc/portage/package.accept_keywords/gcc
 
-Add `-mindirect-branch=thunk-extern` and `-mindirect-branch=thunk-inline` to your `CFLAGS` into the `make.conf`, example: 
-
-     CFLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -mindirect-branch=thunk-extern -mindirect-branch=thunk-inline -O2 -pipe" 
-
-+ `-mindirect-branch=thunk-extern` Required.
-+ `-mindirect-branch=thunk-inline` Seem to be needed by LLVM, i've test without and LLVM fail to compile.
+**TODO**: test anti-spectre-meltown CFLAGS,LDFLAGS before emerge @world...
 
 The next part will install gcc automatically.
 

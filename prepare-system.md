@@ -8,18 +8,15 @@ We download stage3 of gentoo. Change directory, zfs is alrealy mount to `/mnt`:
 
 After it, just choose a profile between hardened or hardened-nomultilib, depend if you whish use wine or not :)
 
-+ multilib profile: `current-stage3-amd64-hardened/stage3-amd64-hardened-\*\*.tar.xz`    
-+ no multilib: `current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-\*\*.tar.xz`
++ multilib profile: `current-stage3-amd64-hardened/stage3-amd64-hardened-*.tar.xz`    
++ no multilib: `current-stage3-amd64-hardened+nomultilib/stage3-amd64-hardened+nomultilib-*.tar.xz`
 
 If you want control the checksum and gpg signature, download too:  
 
 + stage3-amd64-hardened+nomultilib-\*.tar.bz2.DIGESTS  
 + stage3-amd64-hardened+nomultilib-\*.tar.bz2.DIGESTS.asc  
 
-For download a .asc file with w3m, Shift + s and save buffer to `<file name>`
-    
-    # sha512sum stage3-amd64-<release>.tar.bz2
-
+For download a .asc file with w3m, Shift + s and save buffer to `<file name>`.
 Compare signature with file in stage3-amd64-*.bz2.DIGESTS 
 
     # gpg --recv-key 0xBB572E0E2D182910
@@ -34,7 +31,16 @@ Compare signature with file in stage3-amd64-*.bz2.DIGESTS
   Primary key fingerprint: 13EB BDBE DE7A 1277 5DFD  B1BA BB57 2E0E 2D18 2910
 ```
 
-Only look `Good signature` here, you can compare fingerprint [here](https://www.gentoo.org/downloads/signatures/)
+Only look `Good signature` here, you can compare fingerprint [here](https://www.gentoo.org/downloads/signatures/).
+
+The checksums: 
+
+    # awk '/SHA512 HASH/{getline;print}' stage3-amd64-*.tar.bz2.DIGESTS.asc | sha512sum --check
+
+```txt
+stage3-amd64-*.tar.bz2: OK
+stage3-amd64-*.tar.bz2.CONTENTS: OK
+```
 
 ## Extract
 
@@ -88,7 +94,6 @@ L10N="fr"
 # 'pc' for bios, 'efi-64' for uefi
 GRUB_PLATFORMS="efi-64" 
 
-# add 'synaptics' if you use a touchpad.
 INPUT_DEVICES="libinput" 
 
 # Python setting update to 06-21-2018
