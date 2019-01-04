@@ -127,18 +127,9 @@ For a non-multilib profile:
 
 ## Kernel sources
 
-You have to decide if you want the normal kernel `gentoo-sources` or the `hardened sources`. 
+Install the kernel:
 
-On my last install, i've use a normal gentoo-sources, we can add `AppArmor` or `SELinux` to enhance security later, simply install it with: `emerge -av gentoo-sources`, 
-but if you want the hardened kernel, follow the instruction bellow: 
-
-Unmask hardened-sources:
-
-Hardened-sources is masked cause new patch of grsecurity are now available to customers only but it still works on kernel version \<=4.9.2x.
-
-    # mkdir -p /etc/portage/package.unmask
-    # echo "sys-kernel/hardened-sources" > /etc/portage/package.unmask/hardened-sources
-    # emerge -av sys-kernel/hardened-sources
+    # emerge -av sys-kernel/gentoo-sources
 
 ## RAM to help compile
 
