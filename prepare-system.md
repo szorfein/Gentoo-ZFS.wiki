@@ -81,8 +81,11 @@ You have to edit the `make.conf` now, try to keep a minimal config bellow:
     # vim /mnt/etc/portage/make.conf
 
 ```sh
-CFLAGS="-march=native -O2 -pipe"
-CXXFLAGS="${CFLAGS}"
+COMMON_FLAGS="-march=native -O2 -pipe"
+CFLAGS="${COMMON_FLAGS}"
+CXXFLAGS="${COMMON_FLAGS}"
+FCFLAGS="${COMMON_FLAGS}"
+FFLAGS="${COMMON_FLAGS}"
 
 # MAKEOPTS is equal to CPU CORE|Thread than you have, set '-j1' if you have only 2G RAM.
 MAKEOPTS="-j2" 
@@ -96,9 +99,9 @@ GRUB_PLATFORMS="efi-64"
 
 INPUT_DEVICES="libinput" 
 
-# Python setting update to 06-21-2018
-PYTHON_TARGETS="python2_7 python3_5 python3_6"
-PYTHON_SINGLE_TARGET="python3_5"
+# Python settings update to 01-03-2019
+PYTHON_TARGETS="python2_7 python3_6"
+PYTHON_SINGLE_TARGET="python3_6"
 ```
 
 + List of use flag possible are in `/mnt/usr/portage/profile/use.desc`.  
