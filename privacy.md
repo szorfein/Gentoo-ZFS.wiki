@@ -83,6 +83,7 @@ Edit the `resolv.conf`
 
 ```
 nameserver 127.0.0.1
+nameserver ::1
 options edns0 single-request-reopen
 ```
 
@@ -94,6 +95,17 @@ Edit the config too to support DNSSEC:
 require_dnssec = true
 require_nolog = true
 require_nofilter = true
+```
+
+Set a fallback resolver
+
+```txt
+fallback_resolver = '1.1.1.1:53'
+```
+The proxy under tor:
+
+```txt
+proxy = "socks5://127.0.0.1:9050"
 ```
 
 Service is ready to start: 
