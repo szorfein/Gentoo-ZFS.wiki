@@ -48,7 +48,7 @@ You can write somes config file into `/etc/X11/xorg.conf.d/`, i put just somes e
 
 ### French keyboard
 
-Automaticaly with systemd:
+Automaticaly if `systemd` is compiled with `xkb`:
 
     # setxkbmap fr
 
@@ -112,6 +112,20 @@ And xorg should start with `startx`.
       (EE) modeset(0): drmSetMaster failed: Permission denied
 
 Xorg try to load a wrong driver, you need configs files into `/etc/X11/xorg.conf.d/`, at least for a `Device section`.  
+
+### Undefined symbol with intel, modesetting driver
+
+You have to write a little file:
+
+    # vim /etc/X11/xorg.conf.d/01modules.conf
+    Section "Module"
+      Load "fb"
+      Load "vbe"
+      Load "shadow"
+      Load "glamoregl"
+    EndSection
+
+`startx` should work.
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/configure) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/after) |
 |:--------------------------------|--------------------------------:|
