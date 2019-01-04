@@ -66,9 +66,7 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 
 ## Hardened
 
-Configure theses option on normal and hardened source. [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel).
-
-**Gentoo-source** and **Harnened**
+Ref: [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel).
 
 ```txt
 CONFIG_AUDIT=y # AppArmor or SELinux will need.
@@ -125,7 +123,7 @@ CONFIG_PROC_KCORE=n
 CONFIG_MAGIC_SYSRQ=n # This should only be needed for debugging.
 CONFIG_DEBUG_KERNEL=y # Usefull even in production
 CONFIG_DEBUG_VIRTUAL=y
-CONFIG_STRICT_KERNEL_RWX=y # Ensure kernel page tables have strict permissions.
+CONFIG_STRICT_KERNEL_RWX=n # zfs fail to compile with this
 CONFIG_DEBUG_WX=y # Check and report any dangerous memory mapping permissions,
 CONFIG_DEBUG_FS=n
 CONFIG_PANIC_ON_OOPS=y

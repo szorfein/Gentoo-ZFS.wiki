@@ -1,8 +1,8 @@
 ## Mkinitramfs-ll
 
-So, we going to install mkinitramfs-ll from my repo [ninjatools](https://github.com/szorfein/ninjatools), first we apply the dependencies.
+So, we going to install mkinitramfs-ll from my repo [ninjatools](https://github.com/szorfein/ninjatools), add `zfs` support and remove the `bash` version who doesn't work.
 
-    # echo "sys-kernel/mkinitramfs-ll zfs lz4" >> /etc/portage/package.use/mkinitramfs-ll
+    # echo "sys-kernel/mkinitramfs-ll -bash zfs lz4" >> /etc/portage/package.use/mkinitramfs-ll
     # echo "sys-apps/busybox mdev" >> /etc/portage/package.use/busybox
     # echo "media-fonts/terminus-font psf" >> /etc/portage/package.use/terminus-font
 
@@ -91,7 +91,10 @@ Add systemd to GRUB for next reboot, we install system on the next chapter.
     # vim /etc/default/grub
       GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd"
 
-WARNING: look if file `/lib/systemd/systemd` exist, if it doesn't here, look into `/usr/lib/systemd/systemd` and make change to grub above.
+WARNING: look if file `/lib/systemd/systemd` exist, if it doesn't here, look into `/usr/lib/systemd/systemd` and make change to grub above.  
+You should add some hardened flags too like `spectre_v2=on`, `pti=on` and `iommu=force`, my last line e.g:
+
+    GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd iommu=force spectre_v2=on extra_latent_entropy slub_debug=F pti=on spec_store_bypass_disable=seccomp"
 
 Install Grub on the disk.
 
