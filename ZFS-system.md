@@ -112,7 +112,9 @@ For compilation on `/var/tmp/portage`, `-o primarycache=metadata` keep a lot of 
 
     # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on -o primarycache=metadata zfsforninja/var/tmp
 
-    # zfs create -o devices=off zfsforninja/usr
+Next, we add `setuid=on` on /usr to be able to use `sudo` or `passwd`.
+
+    # zfs create -o devices=off -o setuid=on zfsforninja/usr
     # zfs create -o devices=off zfsforninja/opt
 
 Home directory, you can create root behind and your username, just change `-o exec=on` if you wish launch some scripts:
