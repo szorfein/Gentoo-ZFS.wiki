@@ -1,19 +1,36 @@
 ## Custom use flags
 
-we can customize our use flags now, edit the file `/etc/portage/make.conf` to add content bellow:
+We can customize our global `USE` flags, edit the file `/etc/portage/make.conf`, for a advanced usage, we can remove all flags with `-*` and add your own list of flags, e.g:
 
-```
-USE="-* hardened pam xtpax xattr urandom seccomp acl pie
+```sh
+USE="-* hardened pam xattr urandom seccomp acl pie
     ssl gpg openssl ssl socks5 tcpd
-    systemd udev dbus wifi
+    systemd udev dbus
     libzfs rootfs kmod lz4"
 ```
+By doing this, you should known what you need because you can miss a lot of usefull flags for your system.
 
-For encrypted system, add: `cryptsetup device-mapper`.
+For a normal use, just add or remove a flags like this:
 
-You're free to add what you want/need, complete list of use flags are in
-`/usr/portage/profile/use.desc` and `/usr/portage/use.local.desc`. So once you
-finish, recompile the whole system.
+```sh
+USE="-ipv6 ffmpeg alsa audit urandom nftables"
+```
+Here i remove `-ipv6` and add `alsa audit urandom nftables` as global flags.  
+
+For an encrypted system, you may add: `cryptsetup device-mapper`.  
+You're free to add what you want/need, the list of USE flags are into:
++ `/usr/portage/profile/use.desc`
++ `/usr/portage/use.local.desc`.  
+
+You may use `equery` to list all USE flags per package:
+
+    $ equery u ffmpeg
+
+To search which packages have a special flag:
+
+    $ equery hasuse cryptsetup
+
+So once time you finish, recompile the whole system.
 
     # emerge -avDN @world
 
@@ -42,11 +59,7 @@ Create a symlink to /etc/mtab.
     # ln -sf /usr/share/zoneinfo/Region/City /etc/localtime
     # echo "fr_FR.UTF-8 UTF-8" >> /etc/locale.gen
     # echo "LANG=fr_FR.UTF-8" >> /etc/locale.conf
-
     # locale-gen
-
-    # env-update && source /etc/profile
-    # locale
 
 Run hwclock to generate `/etc/adjtime`:
 
