@@ -141,16 +141,17 @@ CONFIG_HARDENED_USERCOPY=y # preventing classes of heap overflow exploits and in
 CONFIG_HARDENED_USERCOPY_FALLBACK=n
 CONFIG_SECURITY=y
 CONFIG_HIBERNATION=n # Enabling this allows replacement of running kernel.
+CONFIG_GCC_PLUGIN_RANDSTRUCT=n # Will cause "unsupported stack pointer realignment" errors with zfs-kmod
+CONFIG_FORTIFY_SOURCE=n # spl fails to compile with the line '->count_objects callback exists
 ```
 
-Specific to **Hardened**
+Specific to **Hardened source**
 
 ```txt
 CONFIG_SLAB_HARDENED=y
 CONFIG_SLAB_CANARY=y
 CONFIG_SLAB_SANITIZE=y
 CONFIG_SLAB_SANITIZE_VERIFY=y
-CONFIG_FORTIFY_SOURCE=y
 CONFIG_FORTIFY_SOURCE_STRICT_STRING=n
 CONFIG_SECURITY_PERF_EVENTS_RESTRICT=y
 CONFIG_PAGE_SANITIZE=y
