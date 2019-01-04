@@ -118,10 +118,12 @@ Next, we need `git` with `curl` support, be proud with `>` or `>>` symbols, ther
 And we sync our repository:
 
     # emaint sync --repo ninjatools
-    # eselect profile list
-      [55]  ninjatools:17.0/systemd-hardened (stable)
 
-    # eselect profile set 55
+For a non-multilib profile:
+
+    # eselect profile list
+      [46]  ninjatools:hardened/17.0/no-multilib/systemd (stable) *
+    # eselect profile set 46
 
 ## Kernel sources
 
