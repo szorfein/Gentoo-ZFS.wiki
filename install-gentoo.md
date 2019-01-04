@@ -98,7 +98,7 @@ If output return nothing, gratz, you have finally found !!!
 
 I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
-    # echo 'CFLAG="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe"' >> /etc/portage/make.conf
+    # echo 'COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe"' >> /etc/portage/make.conf
 
 Voila, the cpu is now correctly configured.
 
@@ -169,11 +169,13 @@ Later, you will add firefox or chromium here too... Generaly, if a program compi
 
 GCC need additionnal tricks, especially to limit the behavior of [Meltow & Spectre](https://meltdownattack.com/).
 
-First you have to install a version of GCC superior or equal at 7.3, details on [ClipOS]((https://docs.clip-os.org/clipos/kernel.html#compilation).
+First you have to install a version of GCC superior or equal at 7.3, this is alrealy the case on last stage3.  
+We can add somes **SAFE** flags to gcc like `-fstack-protector-strong` and `-fno-plt`.  
+So in my case, the CFLAGS line is like this:
 
-    # echo ">=sys-devel/gcc-7.3 ~amd64" > /etc/portage/package.accept_keywords/gcc
-
-**TODO**: test anti-spectre-meltown CFLAGS,LDFLAGS before emerge @world...
+```sh
+COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -fstack-protector-strong -fno-plt"
+```
 
 The next part will install gcc automatically.
 
