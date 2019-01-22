@@ -101,7 +101,8 @@ I just follow https://wiki.gentoo.org/wiki/Security_Handbook/Mounting_partitions
 Add Gentoo with `suid,exec,device`:
 
     # zfs create -o mountpoint=none -o canmount=off zfsforninja/ROOT
-    # zfs create -o mountpoint=/ zfsforninja/ROOT/gentoo
+    # zfs create -o setuid=on -o devices=on -o exec=on \
+      -o mountpoint=/ zfsforninja/ROOT/gentoo
 
 Add `/var` with `nosuid,noexec`:
 
@@ -110,11 +111,11 @@ Add `/var` with `nosuid,noexec`:
 
 For compilation on `/var/tmp/portage` by default, `-o primarycache=metadata` will save a bit of memory and don't miss to set `exec=on` to be able to compile :).
 
-    # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on -o primarycache=metadata zfsforninja/var/tmp
+    # zfs create -o com.sun:auto-snapshot=false -o sync=disabled -o exec=on -o primarycache=metadata zfsforninja/var/tmp
 
 Next, we add `readonly=on` and `setuid=on` on /usr to be able to use `sudo` or `passwd`.
 
-    # zfs create -o readonly=on -o setuid=on zfsforninja/usr
+    # zfs create -o exec=on -o setuid=on zfsforninja/usr
 
 Opt need `setuid=on` too if you wish use Virtualbox and probably few other programs too.
 
@@ -137,11 +138,11 @@ Torrent:
 
 Add a `swap` with a size of 2G (largely enough) and `zle` as compression (this is the more lighter):
 
-    # zfs create -V 2G -b $(getconf PAGESIZE) \
-      -o compression=zle \
-      -o logbias=throughput -o sync=always \
-      -o primarycache=metadata \
-      -o com.sun:auto-snapshot=false zfsforninja/swap
+    # zfs create -V 2G -b $(getconf PAGESIZE)
+      -o compression=zle
+      -o logbias=throughput -o sync=always
+      -o primarycache=metadata -o secondarycache=none
+      -o com.sun:auto-snapshot=false zfsforninja/swap"
 
 Next, we chroot for install gentoo.
 
