@@ -96,30 +96,33 @@ If you want create all datasets with my script, it's possible with the arg -O an
 
 ### Else manually
 -->
-I just follow https://wiki.gentoo.org/wiki/Filesystem/Security to make this system, replace `zfsfornija` with that you want:
+I just follow https://wiki.gentoo.org/wiki/Security_Handbook/Mounting_partitions to make this system, replace `zfsfornija` with that you want:
 
-Gentoo as root:
+Add Gentoo with `suid,exec,device`:
 
     # zfs create -o mountpoint=none -o canmount=off zfsforninja/ROOT
-    # zfs create -o mountpoint=/ -o setuid=on -o devices=on -o exec=on -o atime=off zfsforninja/ROOT/gentoo
+    # zfs create -o mountpoint=/ zfsforninja/ROOT/gentoo
 
-Add somes directory:
+Add `/var` with `nosuid,noexec`:
 
-    # zfs create -o devices=off -o exec=off zfsforninja/var
+    # zfs create -o setuid=off -o exec=off zfsforninja/var
     # zfs create -o com.sun:auto-snapshot=false zfsforninja/var/cache
 
-For compilation on `/var/tmp/portage`, `-o primarycache=metadata` keep a lot of memory free.
+For compilation on `/var/tmp/portage` by default, `-o primarycache=metadata` will save a bit of memory and don't miss to set `exec=on` to be able to compile :).
 
     # zfs create -o com.sun:auto-snapshot=false -o compression=lz4 -o sync=disabled -o exec=on -o primarycache=metadata zfsforninja/var/tmp
 
-Next, we add `setuid=on` on /usr to be able to use `sudo` or `passwd`.
+Next, we add `readonly=on` and `setuid=on` on /usr to be able to use `sudo` or `passwd`.
 
-    # zfs create -o devices=off -o setuid=on zfsforninja/usr
-    # zfs create -o devices=off zfsforninja/opt
+    # zfs create -o readonly=on -o setuid=on zfsforninja/usr
 
-Home directory, you can create root behind and your username, just change `-o exec=on` if you wish launch some scripts:
+Opt need `setuid=on` too if you wish use Virtualbox and probably few other programs too.
 
-    # zfs create -o exec=off -o devices=off zfsforninja/home
+    # zfs create -o setuid=on -o exec=on zfsforninja/opt
+
+For `home`, we enable `nodev,nosuid`, we add the root behind and your user directory, just change `-o exec=on` if you wish launch some scripts:
+
+    # zfs create -o exec=off zfsforninja/home
     # zfs create -o exec=on zfsforninja/home/<username>
     # zfs create -o mountpoint=/root zfsforninja/home/root
 

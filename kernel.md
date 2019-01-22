@@ -8,11 +8,10 @@ To start, we go to kernel sources directory.
 
     # cd /usr/src/linux
 
-To enable modules, you have 3 choices:
+To enable modules, you have 2 choices:
 
-+ 1 - With make menuconfig, you can activate all modules with it and look all dependencies, but it's sometime boring to search a specific module...
-+ 2 - With a text editor like vim directly on the `.config`, but many modules will be hidden.
-+ 3 - And a mix between the both above, basicaly, you start with vim and when a module is hidden, you launch a make menuconfig (save - quit) to find new modules, and back on vim :)
++ 1 - With ncurse (semi-graphical) :)), you use `make menuconfig`, you can activate all modules with it and look all dependencies, but it's sometime boring to search a specific module...
++ 2 - In console with a text editor like vim or nano directly on the `.config`. After activate a module, save - quit, run a `make olddefconfig` to develop the tree view and back.  
 
 Bellow, enable only what you need.
 
