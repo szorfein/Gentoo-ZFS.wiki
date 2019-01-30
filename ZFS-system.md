@@ -46,6 +46,8 @@ Here, just change zfsforninja by what you want, i choose the same name than host
       -R /mnt zfsforninja \
       /dev/disk/by-id/ata-ST...
 
+For BIOS system, create the zpool on the 3 partition ( ex: `ata-ST...-part3` ).
+
 ## RAID-Z
 
 An example with 4 disks:
@@ -79,23 +81,20 @@ SSD Mirror (2 SSD) (optional):
       cache mirror <device-id-1>-part2 <device-id-2>-part2
   
 ## Create datasets
-<!--
-WARNING: don't use my script, it should rework for the next iso but not for now ! do it manually
 
-**if you have alrealy launch format-zfs**  
+### Automatically with my script
 
-You can go to next step, datasets are alrealy created.
+If you want create all the dataset with my script, for a zpool named `zfsforninja` and a futur username `ninja`, write this:
 
-### Else with my script
+    # zfs-datasets --zpool-name zfsforninja --username ninja
+    # zfs list
 
-WARNING: don't use my script, it should rework for the next iso but not for now ! do it manually
+Will print all the dataset created, if you doesn't want a part, you can always destroy it, example:
 
-If you want create all datasets with my script, it's possible with the arg -O ans -z which do match with our zpool name:
-
-    # format-zfs -H username -s -S 4G -O -H bob -z zfsforninja
+    # zfs destroy zfsforninja/var/mysql
 
 ### Else manually
--->
+
 I just follow https://wiki.gentoo.org/wiki/Security_Handbook/Mounting_partitions to make this system, replace `zfsfornija` with that you want:
 
 Add Gentoo with `suid,exec,device`:

@@ -1,35 +1,6 @@
-Update environment:
-
-    # source /etc/profile && env-update
-
-Copy the repo gentoo.conf
-
-    # mkdir --parents /mnt/gentoo/etc/portage/repos.conf
-    # cp /usr/share/portage/config/repos.conf /etc/portage/repos.conf/gentoo.conf
-
-Change two things into the `repos.conf`, from:
-
-```sh
-sync-uri = rsync://rsync.gentoo.org/gentoo-portage
-auto-sync = yes
-```
-To:
-
-```sh
-sync-uri =
-auto-sync = no 
-```
-Updates ebuild
- 
-It can take 10 min on my low-cost netbook :), dont worry about ninjatools and pentoo repository error.
-
-    # PORTAGE_GPG_DIR="/tmp" FEATURES="webrsync-gpg" emerge-webrsync --keep
-
-`PORTAGE_GPG_DIR` is unimportant here like gpg is currently not install.
-
 ## CPU flags [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
 
-The full list of supported flags can be found with `cat /proc/cpuinfo` but we Install app-portage/cpuid2cpuflags who will list those used by gentoo:
+The full list of supported flags can be found with `cat /proc/cpuinfo` but we have to install `app-portage/cpuid2cpuflags` to find those used by gentoo:
 
     # emerge -av app-portage/cpuid2cpuflags
     # cpuid2cpuflags

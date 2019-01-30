@@ -70,7 +70,7 @@ And we format our disk with gdisk like this:
 
 ```
 # gdisk /dev/disk/by-id/ata-ST...
-  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 1 [enter], from beginning [enter], [+1M], code [EF02]
   n # partition 2 [enter], from beginning [enter], [+256M], code [enter]
   n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
   w
@@ -78,7 +78,7 @@ And we format our disk with gdisk like this:
 
 ### UEFI
 
-UEFI need a special EFI-Boot partition that will be formatted with FAT32 otherwise it will not start.
+UEFI need a special EFI-Boot partition that will be formatted with FAT32, it require an size between 260MB and 512MB for Advanced Format 4K (actual HDD) otherwise you risk encounter a problem at boot [Details](https://wiki.archlinux.org/index.php/EFI_System_Partition).  
 
 + partition 1 = GPT
 + partition 2 = EFI-BOOT (format later with FAT32)
@@ -86,8 +86,8 @@ UEFI need a special EFI-Boot partition that will be formatted with FAT32 otherwi
 
 ```
 # gdisk /dev/disk/by-id/ata-ST...
-  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-  n # partition 2 [enter], from beginning [enter], [+128M], code [EF00]
+  n # partition 1 [enter], from beginning [enter], [+1M], code [EF02]
+  n # partition 2 [enter], from beginning [enter], [+260M], code [EF00]
   n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
   w
  ```
