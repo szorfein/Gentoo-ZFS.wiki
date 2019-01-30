@@ -119,18 +119,18 @@ sync-webrsync-verify-signature = true
 auto-sync = yes
 ```
 
-# Chroot to gentoo
+## Chroot to gentoo
 
     # cd 
     # gentoo-chroot /mnt
     # source /etc/profile
 
-# Updates gentoo ebuild
+## Updates gentoo ebuild
 It can take 10 min on my low-cost netbook.  
 
     # emaint sync --auto
 
-# Finalyze emerge with gpg
+## Finalyze emerge with gpg
 You have to reedit the gentoo.conf:
 
     # vim /etc/portage/repos.conf/gentoo.conf

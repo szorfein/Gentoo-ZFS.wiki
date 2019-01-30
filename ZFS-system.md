@@ -1,30 +1,4 @@
-Create our zpool.
-<!--
-### With a script
-
-**WARNING:** don't do this, i have to rewrite the script !!!, follow manually method bellow. 
-
-He create zpool and datasets.
-
-***Script not work with RAID system for now***, but may create our dataset after. You have to do it manually...(Look [bellow](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system#raid-z))
-
-A faster example bellow with argument `-s` [swap](https://en.wikipedia.org/wiki/Swap_partition) and `-a` [advanced format](https://en.wikipedia.org/wiki/Advanced_Format). 
-
-    # format-zfs -s -S 2G -a -d /dev/disk/by-id/ata-ST...-part3
-
-A more complete example with encrypted device can be:
-
-    # format-zfs -s -S 4G -a -H bob -z zfsforninja -d /dev/mapper/zfs_enc
-
-+ `-s` enable [swap](https://en.wikipedia.org/wiki/Swap_partition), with a size of 2G -S '2G',  
-+ `-a` enable [advanced format](https://en.wikipedia.org/wiki/Advanced_Format),  
-+ `-H` will create Home directory (/home/bob),  
-+ `-z` change default name 'rpool' to 'zfsforninja'.
-
-Check format-zfs -h for more examples.  
-
-### Manually
--->
+# Create your zpool
 
 You have to know the sector size of you disk:
 
@@ -80,9 +54,9 @@ SSD Mirror (2 SSD) (optional):
       log mirror <device-id-1>-part1 <device-id-2>-part1 \
       cache mirror <device-id-1>-part2 <device-id-2>-part2
   
-## Create datasets
+# Create dataset
 
-### Automatically with my script
+## Automatically with my script
 
 If you want create all the dataset with my script, for a zpool named `zfsforninja` and a futur username `ninja`, write this:
 
@@ -93,7 +67,7 @@ Will print all the dataset created, if you doesn't want a part, you can always d
 
     # zfs destroy zfsforninja/var/mysql
 
-### Else manually
+## Else manually
 
 I just follow https://wiki.gentoo.org/wiki/Security_Handbook/Mounting_partitions to make this system, replace `zfsfornija` with that you want:
 

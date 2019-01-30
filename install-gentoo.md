@@ -1,7 +1,5 @@
 ## CPU flags [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
 
-The full list of supported flags can be found with `cat /proc/cpuinfo` but we have to install `app-portage/cpuid2cpuflags` to find those used by gentoo:
-
     # emerge -av app-portage/cpuid2cpuflags
     # cpuid2cpuflags
       CPU_FLAGS_X86: mmx mmxext sse sse2 sse3 sse4_1 ssse3
@@ -73,6 +71,24 @@ I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
 Voila, the cpu is now correctly configured.
 
+# Others CFlags
+
+GCC need additionnal tricks, especially to limit the behavior of [Meltown & Spectre](https://meltdownattack.com/), or limit attack based on the stack, etc...
+
+According this [post](https://developers.redhat.com/blog/2018/03/21/compiler-and-linker-flags-gcc/). We can add some **SAFE** (tested) flags to gcc like:
++ `-fstack-protector-strong`, limit attack based on stack overflow (gcc >= 7).
++ `-fno-plt`. [ref](https://gcc.gnu.org/ml/gcc-patches/2015-05/msg00001.html) 
++ `-Wl,-z,now`, disable lazy binding (gcc >= 7).
+
+But do not enable all the flags of the earth, certain are outdated, other have just no-effect, programs can fail to compile too like apply `-D_FORTIFY_SOURCE=2` on zfs.  
+Enable a flags is an experimental feature.  
+
+So in my case, the CFLAGS line is like this:
+
+```sh
+COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -fstack-protector-strong -fno-plt -Wl,-z,now"
+```
+
 ## Choose the right profile
 
 You can install my custom repository [ninjatools](https://github.com/szorfein/ninjatools), i've combine hardened and systemd profile if you whish use it.
@@ -98,20 +114,21 @@ For a non-multilib profile:
 
 ## Kernel sources
 
-Install the kernel:
+Install the kernel source with `symlink`:
 
-    # emerge -av sys-kernel/gentoo-sources
+    # echo "sys-kernel/gentoo-sources symlink" > /etc/portage/package.use/gentoo-sources
+    # emerge -av --oneshot sys-kernel/gentoo-sources
 
-## RAM to help compile
+## Add RAM to help compile
 
-If you own more than 4G of RAM (like 8G, it's nice), we will use one part for compile, it will go more fast.
+If you own more than 4G of RAM (like 8G, it's a good start), we will use one part for compile, it will go more fast.
 
     # vim /etc/fstab
         tmpfs /var/tmp/portage tmpfs size=4G,uid=portage,gid=portage,mode=755,noatime 0 0
 
     # mount /var/tmp/portage
 
-Next, we create a `notmpfs` directory to compile programs which consume many time AND memory.
+Next, we create a `notmpfs` directory to compile programs which consume many time AND memory on the disk.
 
     # mkdir /etc/portage/env
     # echo 'PORTAGE_TMPDIR="/var/tmp/notmpfs"' > /etc/portage/env/notmpfs.conf
@@ -129,23 +146,9 @@ And we add some big program to the list:
 
 Later, you will add firefox or chromium here too... Generaly, if a program compile during more than 30 min, he go in the list.
 
-## Before emerge the world
-
-GCC need additionnal tricks, especially to limit the behavior of [Meltow & Spectre](https://meltdownattack.com/).
-
-First you have to install a version of GCC superior or equal at 7.3, this is alrealy the case on last stage3.  
-We can add somes **SAFE** flags to gcc like `-fstack-protector-strong` and `-fno-plt`.  
-So in my case, the CFLAGS line is like this:
-
-```sh
-COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -fstack-protector-strong -fno-plt"
-```
-
-The next part will install gcc automatically.
-
 ## Emerge the world.
 
-Emerge the first world, i recommand you to use tmux here:
+Emerge the first world, i recommend you to use tmux here:
 
     # tmux
 
@@ -156,12 +159,12 @@ And press Ctrl + a + c, it will create a new tab.
     # emerge --ask --update --deep --newuse @world 
 
 Back to previous tab - Ctrl + a + p.  
-When install finish (it takes some time), delete older packages.
+When install finish (it takes some time), delete older packages with:
 
     # emerge -av --depclean
     # eclean -d distfiles
 
-### Trouble 
+## Troubleshouting 
 
 During world install, if Bash fail to compile because `/lib64/libreadline file format not recognied`, simply reinstall readline.
 
