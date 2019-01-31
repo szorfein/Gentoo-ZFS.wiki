@@ -15,14 +15,23 @@ To enable modules, you have 2 choices:
 
 Bellow, enable only what you need.
 
+## My repo gentoo-weapons 
+
+I've create a tools to automated the kernel configuration, for now, it can enable only:   
+
+    # git clone https://github.com/szorfein/gentoo-weapons
+    # cd gentoo-weapons
+
 ## Old IDE support
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide)
 
 ## Firewall
 
-+ Nftables: [gentoo.org](https://wiki.gentoo.org/wiki/Nftables), [nftables.org](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources)
-+ Iptables: [gentoo.org](https://wiki.gentoo.org/wiki/Iptables)
++ Nftables: [gentoo.org](https://wiki.gentoo.org/wiki/Nftables), [nftables.org](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources).  
+Install: `./kernel.sh -a nftables -k /usr/src/linux`
++ Iptables: [gentoo.org](https://wiki.gentoo.org/wiki/Iptables).  
+Install: `./kernel.sh -a iptables -k /usr/src/linux`
 
 ## Security
 
@@ -31,18 +40,20 @@ Bellow, enable only what you need.
 
 ## Systemd
 
-+ [freedesktop.org](https://cgit.freedesktop.org/systemd/systemd/tree/README)
-+ [gentoo.org](https://wiki.gentoo.org/wiki/Systemd)
+Refs: [freedesktop.org](https://cgit.freedesktop.org/systemd/systemd/tree/README), [gentoo.org](https://wiki.gentoo.org/wiki/Systemd)  
+Install: `./kernel.sh -a systemd -k /usr/src/linux`
 
 ## LUKS - DMCRYPT
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Dm-crypt)
+Install: `./kernel.sh -a cryptsetup -k /usr/src/linux`
 
 ## Virtualization
 
 + QEMU - [gentoo.org](https://wiki.gentoo.org/wiki/QEMU)
 + XEN - [gentoo.org](https://wiki.gentoo.org/wiki/Xen)
-+ VirtualBox - [gentoo.org](https://wiki.gentoo.org/wiki/Virtualbox)
++ VirtualBox - [gentoo.org](https://wiki.gentoo.org/wiki/Virtualbox)  
+Install for a guest: `./kernel.sh -a virtualbox-guest -k /usr/src/linux` 
 
 ## NTFS
 
@@ -54,24 +65,28 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 
 ## UEFI and GPT
 
-+ [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt)
-+ [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel)
++ [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt). Install: `./kernel -a gpt -k /usr/src/linux`
++ [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel). Install: `./kernel -a uefi -k /usr/src/linux`
 
 ## Wifi
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Wifi)
-+ [w1.fi](https://w1.fi/gitweb/gitweb.cgi?p=hostap.git;a=blob;f=wpa_supplicant/README;h=730714bebaed318edac8a29c15795c99d0613da0;hb=HEAD)
-+ [intel driver iwlwifi](https://wiki.gentoo.org/wiki/Iwlwifi)
++ [w1.fi](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)  
++ [intel driver iwlwifi](https://wiki.gentoo.org/wiki/Iwlwifi)  
+Install: `./kernel.sh -a wifi -k /usr/src/linux`
 
 ## Hardened
 
-Ref: [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel).
+Ref: [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel), [kernsec.org](https://kernsec.org/wiki/index.php/Kernel_Self_Protection_Project/Recommended_Settings).  
+Install: `./kernel.sh -a harden -k /usr/src/linux`.  
+
+Bellow is what my script enable or disable:  
 
 ```txt
 CONFIG_AUDIT=y # AppArmor or SELinux will need.
 CONFIG_IKCONFIG=n # No need .config available at runtime.
 CONFIG_EXPERT=y
-CONFIG_USER_NS=n # Chrome will need unless you start it with firejail with --no-sandbox !
+CONFIG_USER_NS=y # Chrome like browser, TOR can need this
 CONFIG_SLUB_DEBUG=y
 CONFIG_SLAB_MERGE_DEFAULT=n # Merging SLAB caches can make heap exploitation easier.
 CONFIG_SLAB_FREELIST_RANDOM=y # Randomize allocator freelists
@@ -158,8 +173,6 @@ CONFIG_PAGE_SANITIZE_VERIFY=y
 CONFIG_SECURITY_TIOCSTI_RESTRICT=y
 ```
 
-An other resource can be found on [kernsec.org](https://kernsec.org/wiki/index.php/Kernel_Self_Protection_Project/Recommended_Settings)
-
 ## Hardened-sources
 
 + [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
@@ -231,14 +244,9 @@ And voila, now you will have to be able to find the rest, look at the official [
 + [gentoo.org](https://wiki.gentoo.org/wiki/ZFS)
 + [zfsonlinux 1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh)
 + [zfsonlinux 2](https://github.com/zfsonlinux/zfs/issues/1757)
+Install: `./kernel.sh -a zfs -k /usr/src/linux`
 
-We disable `CONFIG_MODULE_COMPRESS`, it causes many problems.
-
-    #CONFIG_MODULE_COMPRESS=n
-    CONFIG_ZLIB_INFLATE=y
-    CONFIG_ZLIB_DEFLATE=y
-
-And finish by:
+## Compile the kernel
 
     # make && make modules_install && make install
 

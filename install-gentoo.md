@@ -1,4 +1,5 @@
 ## CPU flags [ref](https://wiki.gentoo.org/wiki/GCC_optimization)
+The full list of supported flags can be found with cat /proc/cpuinfo but we have to install app-portage/cpuid2cpuflags to find those used by gentoo:
 
     # emerge -av app-portage/cpuid2cpuflags
     # cpuid2cpuflags
@@ -9,7 +10,6 @@ And add the result to /etc/portage/make.conf
     # echo 'CPU_FLAGS_X86="mmx mmxext sse sse2 sse3 sse4_1 ssse3"' >> /etc/portage/make.conf
 
 ## CFLAGS and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
-    
 Find the arch of your cpu.
 
     # gcc -c -Q -march=native --help=target | grep march
@@ -105,11 +105,12 @@ Next, we need `git` with `curl` support, be proud with `>` or `>>` symbols, ther
 And we sync our repository:
 
     # emaint sync --repo ninjatools
-
-For a non-multilib profile:
-
     # eselect profile list
       [46]  ninjatools:hardened/17.0/no-multilib/systemd (stable) *
+      [47]  ninjatools:hardened/17.0/systemd (statble) 
+
+Activate a profile with:
+
     # eselect profile set 46
 
 ## Kernel sources
@@ -153,16 +154,17 @@ Emerge the first world, i recommend you to use tmux here:
     # tmux
 
 And press Ctrl + a + c, it will create a new tab. 
-
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 
-    # emerge --ask --update --deep --newuse @world 
+    # emerge --ask --update --deep --newuse --with-bdeps=y @world 
 
 Back to previous tab - Ctrl + a + p.  
 When install finish (it takes some time), delete older packages with:
 
     # emerge -av --depclean
     # eclean -d distfiles
+
+On the next step, we going to compile the kernel :)
 
 ## Troubleshouting 
 
