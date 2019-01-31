@@ -17,10 +17,12 @@ Bellow, enable only what you need.
 
 ## My repo gentoo-weapons 
 
-I've create a tools to automated the kernel configuration, for now, it can enable only:   
+I've create a tools to automated the kernel configuration:
 
     # git clone https://github.com/szorfein/gentoo-weapons
     # cd gentoo-weapons
+
+When an install by this repo is possible, you'll see the keyword **Install** bellow.
 
 ## Old IDE support
 
@@ -28,10 +30,8 @@ I've create a tools to automated the kernel configuration, for now, it can enabl
 
 ## Firewall
 
-+ Nftables: [gentoo.org](https://wiki.gentoo.org/wiki/Nftables), [nftables.org](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources).  
-Install: `./kernel.sh -a nftables -k /usr/src/linux`
-+ Iptables: [gentoo.org](https://wiki.gentoo.org/wiki/Iptables).  
-Install: `./kernel.sh -a iptables -k /usr/src/linux`
++ Nftables: [gentoo.org](https://wiki.gentoo.org/wiki/Nftables), [nftables.org](https://wiki.nftables.org/wiki-nftables/index.php/Building_and_installing_nftables_from_sources). **Install**: `./kernel.sh -a nftables -k /usr/src/linux`
++ Iptables: [gentoo.org](https://wiki.gentoo.org/wiki/Iptables). **Install**: `./kernel.sh -a iptables -k /usr/src/linux`
 
 ## Security
 
@@ -41,19 +41,22 @@ Install: `./kernel.sh -a iptables -k /usr/src/linux`
 ## Systemd
 
 Refs: [freedesktop.org](https://cgit.freedesktop.org/systemd/systemd/tree/README), [gentoo.org](https://wiki.gentoo.org/wiki/Systemd)  
-Install: `./kernel.sh -a systemd -k /usr/src/linux`
+
+**Install**: `./kernel.sh -a systemd -k /usr/src/linux`
 
 ## LUKS - DMCRYPT
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Dm-crypt)
-Install: `./kernel.sh -a cryptsetup -k /usr/src/linux`
+
+**Install**: `./kernel.sh -a cryptsetup -k /usr/src/linux`
 
 ## Virtualization
 
 + QEMU - [gentoo.org](https://wiki.gentoo.org/wiki/QEMU)
 + XEN - [gentoo.org](https://wiki.gentoo.org/wiki/Xen)
 + VirtualBox - [gentoo.org](https://wiki.gentoo.org/wiki/Virtualbox)  
-Install for a guest: `./kernel.sh -a virtualbox-guest -k /usr/src/linux` 
+
+**Install for a virtualbox guest**: `./kernel.sh -a virtualbox-guest -k /usr/src/linux` 
 
 ## NTFS
 
@@ -65,101 +68,31 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 
 ## UEFI and GPT
 
-+ [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt). Install: `./kernel -a gpt -k /usr/src/linux`
-+ [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel). Install: `./kernel -a uefi -k /usr/src/linux`
++ [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt).
++ [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel).
+
+**Install GPT**: `./kernel -a gpt -k /usr/src/linux`
+**Install EFI**: `./kernel -a uefi -k /usr/src/linux`
 
 ## Wifi
 
 + [gentoo.org](https://wiki.gentoo.org/wiki/Wifi)
 + [w1.fi](https://w1.fi/cgit/hostap/plain/wpa_supplicant/README)  
 + [intel driver iwlwifi](https://wiki.gentoo.org/wiki/Iwlwifi)  
-Install: `./kernel.sh -a wifi -k /usr/src/linux`
 
-## Hardened
+**Install**: `./kernel.sh -a wifi -k /usr/src/linux`
+
+## Gentoo source hardened
 
 Ref: [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel), [kernsec.org](https://kernsec.org/wiki/index.php/Kernel_Self_Protection_Project/Recommended_Settings).  
-Install: `./kernel.sh -a harden -k /usr/src/linux`.  
 
-Bellow is what my script enable or disable:  
+**Install**: `./kernel.sh -a harden -k /usr/src/linux`.  
 
-```txt
-CONFIG_AUDIT=y # AppArmor or SELinux will need.
-CONFIG_IKCONFIG=n # No need .config available at runtime.
-CONFIG_EXPERT=y
-CONFIG_USER_NS=y # Chrome like browser, TOR can need this
-CONFIG_SLUB_DEBUG=y
-CONFIG_SLAB_MERGE_DEFAULT=n # Merging SLAB caches can make heap exploitation easier.
-CONFIG_SLAB_FREELIST_RANDOM=y # Randomize allocator freelists
-CONFIG_SLAB_FREELIST_HARDENED=y # Harden slab metadata
-CONFIG_COMPAT_BRK=n # Enabling this would disable brk ASLR
-CONFIG_GCC_PLUGINS=y # Enable GCC plugins, some of which are security-relevant;
-CONFIG_GCC_PLUGIN_LATENT_ENTROPY=y
-CONFIG_ARCH_MMAP_RND_BITS=32 # Use maximum number of randomized bit
-CONFIG_CC_STACKPROTECTOR=y
-CONFIG_CC_STACKPROTECTOR_STRONG=y # add -fstack-protector-strong to CFLAGS !
-CONFIG_VMAP_STACK=y # thus making kernel stack overflows harder to exploit.
-CONFIG_RETPOLINE=y # Protect against Spectre v2. GCC 7.3.0 or higher is required.
-CONFIG_LEGACY_VSYSCALL_NONE=y # The vsyscall table is not required anymore by libc and is a fixed-position potential source of ROP gadgets.
-CONFIG_X86_VSYSCALL_EMULATION=n # See above.
-CONFIG_MICROCODE=y # Needed to benefit from microcode updates and thus security fixes
-CONFIG_X86_MSR=y
-CONFIG_KSM=n # Enabling this feature can make cache side-channel attacks such as FLUSH+RELOAD much easier to carry out.
-CONFIG_DEFAULT_MMAP_MIN_ADDR=65536 # This should in particular be non-zero to prevent the exploitation of kernel NULL pointer bugs.
-CONFIG_MTRR=y 
-CONFIG_X86_PAT=y 
-CONFIG_ARCH_RANDOM=y
-CONFIG_X86_SMAP=y # Enable Supervisor Mode Access Prevention to prevent ret2usr exploitation techniques.
-CONFIG_X86_INTEL_UMIP=y # Enable User Mode Instruction Prevention.
-CONFIG_X86_INTEL_MPX=n # Deprecated in GCC 8 and will probably be dropped in GCC 9.
-CONFIG_X86_INTEL_MEMORY_PROTECTION_KEYS=n # Are a promising feature but they are still not supported on current hardware.
-CONFIG_SECCOMP=y
-CONFIG_SECCOMP_FILTER=y
-CONFIG_RANDOMIZE_BASE=y
-CONFIG_RANDOMIZE_MEMORY=y
-CONFIG_KEXEC=n
-CONFIG_KEXEC_FILE=n
-CONFIG_CRASH_DUMP=n
-CONFIG_MODIFY_LDT_SYSCALL=n # Only increases the kernel attack surface.
-CONFIG_BINFMT_MISC=n
-CONFIG_COREDUMP=n # Core dumps can provide an attacker with useful information.
-CONFIG_SYN_COOKIES=y 
-CONFIG_TCG_TPM=n 
-CONFIG_DEVMEM=n # The /dev/mem device should not be required by any user application nowadays.
-CONFIG_DEVKMEM=n # Allows direct kernel memory writing (particularly useful for rootkits).
-CONFIG_LEGACY_PTYS=n # Only modern
-CONFIG_DEVPORT=n
-CONFIG_RANDOM_TRUST_CPU=n # Do not rely exclusively on the hardware RNG provided by the CPU manufacturer to initialize Linux’s CRNG
-CONFIG_IOMMU_SUPPORT=y
-CONFIG_INTEL_IOMMU=y
-CONFIG_INTEL_IOMMU_SVM=y
-CONFIG_INTEL_IOMMU_DEFAULT_ON=y
-CONFIG_PROC_KCORE=n
-CONFIG_MAGIC_SYSRQ=n # This should only be needed for debugging.
-CONFIG_DEBUG_KERNEL=y # Usefull even in production
-CONFIG_DEBUG_VIRTUAL=y
-CONFIG_STRICT_KERNEL_RWX=n # zfs fail to compile with this
-CONFIG_DEBUG_WX=y # Check and report any dangerous memory mapping permissions,
-CONFIG_DEBUG_FS=n
-CONFIG_PANIC_ON_OOPS=y
-CONFIG_PANIC_TIMEOUT=-1 # Prevent potential further exploitation of a bug by immediately panicking the kernel.
-CONFIG_DEBUG_CREDENTIALS=y
-CONFIG_DEBUG_NOTIFIERS=y
-CONFIG_DEBUG_LIST=y
-CONFIG_DEBUG_SG=y
-CONFIG_SCHED_STACK_END_CHECK=y
-CONFIG_PAGE_POISONING=n
-CONFIG_SECURITY_DMESG_RESTRICT=y # Prevent unprivileged users from gathering information from the kernel log buffer via dmesg
-CONFIG_PAGE_TABLE_ISOLATION=y # Protect over Meltdown
-CONFIG_INTEL_TXT=n
-CONFIG_HARDENED_USERCOPY=y # preventing classes of heap overflow exploits and information leaks.
-CONFIG_HARDENED_USERCOPY_FALLBACK=n
-CONFIG_SECURITY=y
-CONFIG_HIBERNATION=n # Enabling this allows replacement of running kernel.
-CONFIG_GCC_PLUGIN_RANDSTRUCT=n # Will cause "unsupported stack pointer realignment" errors with zfs-kmod
-CONFIG_FORTIFY_SOURCE=n # spl fails to compile with the line '->count_objects callback exists
-```
+## Hardened-sources
+Specific to **Hardened source** no longer available on portage :-(
 
-Specific to **Hardened source**
++ [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
+
 
 ```txt
 CONFIG_SLAB_HARDENED=y
@@ -172,10 +105,6 @@ CONFIG_PAGE_SANITIZE=y
 CONFIG_PAGE_SANITIZE_VERIFY=y
 CONFIG_SECURITY_TIOCSTI_RESTRICT=y
 ```
-
-## Hardened-sources
-
-+ [Grsecurity](https://wiki.gentoo.org/wiki/Hardened/Grsecurity2_Quickstart)
 
 Personal change made on Grsecurity:
 
@@ -211,7 +140,7 @@ Intel:
 
 ## Other modules
 
-To find what you need, it depend of your computer. The archlinux on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch it:
+To find what you need, it depend of your computer. The archlinux on the usb key has alrealy loaded all modules that your hardware could open, for list them, launch:
 
     # lsmod | less
 
@@ -227,7 +156,7 @@ I show you a small example if this is your first time.
     btqca                   4565  1 hci_uart
     ...
  
-Ok, now you go in `/usr/src/linux`, open config file, and search these modules, they are prefixed by CONFIG_
+Now you go at `/usr/src/linux`, open config file, and search these modules, they are prefixed by CONFIG_
 
     # cd /usr/src/linux
     # vim .config
@@ -244,27 +173,29 @@ And voila, now you will have to be able to find the rest, look at the official [
 + [gentoo.org](https://wiki.gentoo.org/wiki/ZFS)
 + [zfsonlinux 1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh)
 + [zfsonlinux 2](https://github.com/zfsonlinux/zfs/issues/1757)
-Install: `./kernel.sh -a zfs -k /usr/src/linux`
 
+**Install**: `./kernel.sh -a zfs -k /usr/src/linux`
 ## Compile the kernel
 
-    # make && make modules_install && make install
+When you are sure to not forget anything, compile the kernel:
+
+    # cd /usr/src/linux
+    # make -j 2 && make modules_install && make install
 
 ## Install Zfs
 
 You have to found the version of zfs on archiso, to do this, return to archlinux side (Alt + left/right):
 
     # pacman -Q | grep zfs
-      zfs-linux-lts 0.7.8...
-      zfs-utils-common 0.7.8-....
+      zfs-linux-lts 0.7.12_...
+      zfs-utils-common 0.7.12-....
 
-Then we need spl, zfs-kmod and zfs version 0.7.8.
+Then we need `spl, zfs-kmod and zfs` version 0.7.12.
 
-    # emerge -av =spl-0.7.8 =zfs-kmod-0.7.8 =zfs-0.7.8
+    # emerge -av =spl-0.7.12 =zfs-kmod-0.7.12 =zfs-0.7.12
 
-If zfs 0.7.8 is not available on gentoo repo, install it from `ninjatools` ! `emerge -av spl::ninjatools zfs-kmod::ninjatools zfs::ninjatools`
-
-It's important to keep the same version than archlinux for the install. After reboot, each time You have to compile the kernel, you must recompile `spl`, `zfs-kmod` and `zfs` in any version.
+It's important to keep the same version than archlinux for the install else grub will not recognize the filesystem.  
+After reboot, **each time** you have to recompile the kernel, you should recompile `spl`, `zfs-kmod` and `zfs` in any version.
 
 ## Linux firmware
 
