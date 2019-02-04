@@ -2,13 +2,13 @@
 
 So, we going to install mkinitramfs-ll from my repo [ninjatools](https://github.com/szorfein/ninjatools), add `zfs` support and remove the `bash` version who doesn't work.
 
-    # echo "sys-kernel/mkinitramfs-ll -bash zfs lz4" >> /etc/portage/package.use/mkinitramfs-ll
-    # echo "sys-apps/busybox mdev" >> /etc/portage/package.use/busybox
-    # echo "media-fonts/terminus-font psf" >> /etc/portage/package.use/terminus-font
+    # euse -p sys-kernel/mkinitramfs-ll -D bash -E zfs lz4
+    # euse -p sys-apps/busybox -E mdev
+    # euse -p media-fonts/terminus-font -E psf
 
 And install:
 
-    # emerge -av mkinitramfs-ll-9999
+    # emerge -av =mkinitramfs-ll-9999
 
 Dont worry about error with `CONFIG_ZFS`, this will not be a problem.  
 
@@ -21,7 +21,7 @@ Install busybox into mkinitramfs directory (static install):
 
 For encryption system, you will need add gnupg (static too):
 
-    # cd /usr/share/mkinitramfs-ll/scripts
+d   # cd /usr/share/mkinitramfs-ll/scripts
     # ./gnupg.sh -d /usr/share/mkinitramfs-ll/usr
 
 ## mkinitramfs.conf
@@ -40,7 +40,7 @@ Control these variables just in case.
 
 **Non Encrypted**
 
-    # cmd='env="${env} root=zfsforninja zfs=$disk1"'
+    # cmd='env="${env} root=zfsforninja zfs=Yes"'
     # eval echo $cmd >> /etc/mkinitramfs.conf
 
 **Encryption**
@@ -83,7 +83,7 @@ Generate initramfs both command bellow should work for BIOS and UEFI, you have t
 
 Emerge grub with zfs support:
 
-    # echo "sys-boot/grub libzfs" >> /etc/portage/package.use/grub
+    # euse -p sys-boot/grub -E libzfs
     # emerge -av grub
 
 Add systemd to GRUB for next reboot, we install system on the next chapter.
@@ -92,11 +92,15 @@ Add systemd to GRUB for next reboot, we install system on the next chapter.
       GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd"
 
 WARNING: look if file `/lib/systemd/systemd` exist, if it doesn't here, look into `/usr/lib/systemd/systemd` and make change to grub above.  
-You should add some hardened flags too like `spectre_v2=on`, `pti=on` and `iommu=force`, my last line e.g:
 
-    GRUB_CMDLINE_LINUX="init=/lib/systemd/systemd iommu=force spectre_v2=on extra_latent_entropy slub_debug=F pti=on spec_store_bypass_disable=seccomp"
+## Grub kernel argument
 
-Install Grub on the disk.
+To install kernel argument, move to gentoo-weapons 
+
+    # cd gentoo-weapons
+    # ./kernel.sh -a "sysctl grub" -k /usr/src/linux
+
+## Install Grub on the disk.
 
 **BIOS:**, we install on the disk, dont choose a partition !!
 

@@ -71,16 +71,17 @@ I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
 Voila, the cpu is now correctly configured.
 
-# Others CFlags
+## Others CFlags
 
 GCC need additionnal tricks, especially to limit the behavior of [Meltown & Spectre](https://meltdownattack.com/), or limit attack based on the stack, etc...
 
 According this [post](https://developers.redhat.com/blog/2018/03/21/compiler-and-linker-flags-gcc/). We can add some **SAFE** (tested) flags to gcc like:
-+ `-fstack-protector-strong`, limit attack based on stack overflow (gcc >= 7).
-+ `-fno-plt`. [ref](https://gcc.gnu.org/ml/gcc-patches/2015-05/msg00001.html) 
-+ `-Wl,-z,now`, disable lazy binding (gcc >= 7).
++ `-D_FORTIFY_SOURCE=2` run-time buffer overflow detection
++ `-fstack-protector-strong`, stack smashing protector
++ `-Wl,-z,defs`, detect and reject underlinking
++ `-Wl,-z,now`, disable lazy binding
 
-But do not enable all the flags of the earth, certain are outdated, other have just no-effect, programs can fail to compile too like apply `-D_FORTIFY_SOURCE=2` on zfs.  
+But do not enable all the flags of the earth, some may make the system unstable. Do not add `-fpie -Wl,-pie` globally too, many packages wont compile with this enable.  
 Enable a flags is an experimental feature.  
 
 So in my case, the CFLAGS line is like this:
@@ -88,6 +89,22 @@ So in my case, the CFLAGS line is like this:
 ```sh
 COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -fstack-protector-strong -fno-plt -Wl,-z,now"
 ```
+
+## Gentoolkit
+
+Install gentoolkit, it's going to help us very soon:
+
+    # emerge -av gentoolkit
+
+We will add some use flags with this tool:
+
+**If use cryptsetup**, add the cryptsetup use flag:
+
+    # euse -E cryptsetup
+
+**For all**:
+
+    # euse -E urandom pie audit
 
 ## Choose the right profile
 
@@ -98,7 +115,7 @@ You can install my custom repository [ninjatools](https://github.com/szorfein/ni
 
 Next, we need `git` with `curl` support, be proud with `>` or `>>` symbols, there are differents :).
 
-    # echo "dev-vcs/git curl" > /etc/portage/package.use/git
+    # euse -p dev-vcs/git -E curl
     # echo 'CURL_SSL="openssl"' >> /etc/portage/make.conf
     # emerge -av dev-vcs/git
 
@@ -107,13 +124,13 @@ And we sync our repository:
     # emaint sync --repo ninjatools
     # eselect profile list
       [46]  ninjatools:hardened/17.0/no-multilib/systemd (stable) *
-      [47]  ninjatools:hardened/17.0/systemd (statble) 
+      [47]  ninjatools:hardened/17.0/systemd (stable) 
 
-Activate a profile with:
+Activate a profile with (nomultilib here):
 
     # eselect profile set 46
 
-## Kernel sources
+## Gentoo sources
 
 Install the kernel source with `symlink`:
 
@@ -153,7 +170,8 @@ Emerge the first world, i recommend you to use tmux here:
 
     # tmux
 
-And press Ctrl + a + c, it will create a new tab. 
+And press Ctrl + a + c, it will create a new tab.  
+
     # gentoo-chroot /mnt
     # source /etc/profile && env-update 
     # emerge --ask --update --deep --newuse --with-bdeps=y @world 

@@ -59,19 +59,17 @@ Refs: [freedesktop.org](https://cgit.freedesktop.org/systemd/systemd/tree/README
 **Install for a virtualbox guest**: `./kernel.sh -a virtualbox-guest -k /usr/src/linux` 
 
 ## NTFS
-
-If want read and write on a NTFS filesystem, you will need to install `sys-fs/ntfs3g` too
+If need read and write on a NTFS filesystem, you will need to install `sys-fs/ntfs3g` too
 
     CONFIG_FUSE_FS=y
 
 For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla sources.
 
 ## UEFI and GPT
-
 + [git.kernel.org](https://git.kernel.org/cgit/linux/kernel/git/torvalds/linux.git/plain/Documentation/x86/x86_64/uefi.txt).
 + [gentoo.org](https://wiki.gentoo.org/wiki/Handbook:AMD64/Installation/Kernel).
 
-**Install GPT**: `./kernel -a gpt -k /usr/src/linux`
+**Install GPT**: `./kernel -a gpt -k /usr/src/linux`   
 **Install EFI**: `./kernel -a uefi -k /usr/src/linux`
 
 ## Wifi
@@ -82,9 +80,10 @@ For FAT - only install sys-fs/dosfstools, this is alrealy activated on vanilla s
 
 **Install**: `./kernel.sh -a wifi -k /usr/src/linux`
 
-## Gentoo source hardened
-
+## Gentoo source
 Ref: [ClipOS](https://docs.clip-os.org/clipos/kernel.html#kernel), [kernsec.org](https://kernsec.org/wiki/index.php/Kernel_Self_Protection_Project/Recommended_Settings).  
+
+I highly recommend you to install this.
 
 **Install**: `./kernel.sh -a harden -k /usr/src/linux`.  
 
@@ -169,12 +168,42 @@ Now you go at `/usr/src/linux`, open config file, and search these modules, they
 And voila, now you will have to be able to find the rest, look at the official [guide](https://wiki.gentoo.org/wiki/Kernel/Gentoo_Kernel_Configuration_Guide) if trouble.
 
 ## ZFS
-
 + [gentoo.org](https://wiki.gentoo.org/wiki/ZFS)
 + [zfsonlinux 1](https://github.com/zfsonlinux/zfs-buildbot/blob/master/scripts/bb-build-linux.sh)
 + [zfsonlinux 2](https://github.com/zfsonlinux/zfs/issues/1757)
 
 **Install**: `./kernel.sh -a zfs -k /usr/src/linux`
+
+## Microcode intel
+
+    # echo 'MICROCODE_SIGNATURES="-S"' >> /etc/portage/make.conf
+    # emerge -av sys-firmware/intel-microcode
+    # iucode_tool -S
+    # iucode_tool -S -l /lib/firmware/intel-ucode/*
+
+Try to find the last `rev`.
+
+    ---
+    iucode_tool: system has processor(s) with signature 0x00030678
+    microde bundle 5: /lib/firmware/intel-ucode/06-37-09
+    selected microcodes:
+    ---
+    005/001: sig 0x00030679, pf_mask 0x0f, 2018-01-10, rev 0x090a, size 52224
+
+`bundle 5`, match with `005/` and into your `linux/.config`:
+
+```txt
+CONFIG_MICROCODE=y
+CONFIG_MICROCODE_INTEL=y
+CONFIG_FIRMWARE_IN_KERNEL=y
+CONFIG_EXTRA_FIRMWARE="intel-ucode/06-37-09"
+CONFIG_EXTRA_FIRMWARE_DIR="/lib/firmware"
+```
+
+## Microcode AMD
+
+[Ref](https://wiki.gentoo.org/wiki/AMD_microcode)
+
 ## Compile the kernel
 
 When you are sure to not forget anything, compile the kernel:

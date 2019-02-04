@@ -53,37 +53,6 @@ And if you need to re-enable root (when you recompile the kernel for example):
 
     $ sudo passwd root
 
-## Emerge with GPG control [ref: gentoo](https://wiki.gentoo.org/wiki/Handbook:AMD64/Working/Features#Validated_Gentoo_repository_snapshots)
-
-    # emerge --ask app-crypt/gentoo-keys
-
-    # vim /etc/portage/make.conf
-      FEATURES="webrsync-gpg"
-      PORTAGE_GPG_DIR="/var/lib/gentoo/gkeys/keyrings/gentoo/release"
-
-Clear the sync-uri variable from `gentoo.conf`:
-
-    # vim /etc/portage/repos.conf/gentoo.conf
-      [gentoo]
-      sync-type = webrsync
-      sync-uri =
-
-Emerge gnupg:
-
-    # emerge --ask app-crypt/gnupg
-
-Use gpg to accept the correct gentoo key:
-
-    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --with-fingerprint --list-keys
-
-Official keys are [here](https://wiki.gentoo.org/wiki/Project:RelEng#Keys)
-
-    # gpg --homedir /var/lib/gentoo/gkeys/keyrings/gentoo/release --edit-key 0xDB6B8C1F96D8BF6D trust
-      gpg > 4
-      gpg > quit
-
-And start update with: `emerge-webrsync`
-
 ## Add pentoo-overlay for security tools
 
 Add repo to `/etc/portage/repos.conf/pentoo`
@@ -95,7 +64,7 @@ Add repo to `/etc/portage/repos.conf/pentoo`
 location = /usr/local/pentoo
 sync-type = git
 sync-uri = https://github.com/pentoo/pentoo-overlay.git
-auto-sync = no
+auto-sync = yes
 ```
 
 Then, create the directory:

@@ -80,15 +80,13 @@ And we format our disk with gdisk like this:
 
 UEFI need a special EFI-Boot partition that will be formatted with FAT32, it require an size between 260MB and 512MB for Advanced Format 4K (actual HDD) otherwise you risk encounter a problem at boot [Details](https://wiki.archlinux.org/index.php/EFI_System_Partition).  
 
-+ partition 1 = GPT
-+ partition 2 = EFI-BOOT (format later with FAT32)
-+ partition 3 = ZFS.
++ partition 1 = EFI-BOOT (format later with FAT32)
++ partition 2 = ZFS.
 
 ```
 # gdisk /dev/disk/by-id/ata-ST...
-  n # partition 1 [enter], from beginning [enter], [+1M], code [EF02]
-  n # partition 2 [enter], from beginning [enter], [+260M], code [EF00]
-  n # partition 3 [enter], from beginning [enter], [enter], code [BF00]
+  n # partition 1 [enter], from beginning [enter], [+256M], code [EF00]
+  n # partition 2 [enter], from beginning [enter], [enter], code [BF00]
   w
  ```
 
@@ -103,22 +101,20 @@ For encryption, we partition only the flash device (usb, microsd, ...).
 
 ```
 # gdisk /dev/disk/by-id/usb-090c...
-  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
+  n # partition 1 [enter], from beginning [enter], [+1M], code [EF02]
   n # partition 2 [enter], from beginning [enter], [enter], code [enter]
   w
 ```
 
 ### UEFI
 
-+ partition 1 = GPT.
-+ partition 2 = EFI (format with FAT32).
++ partition 1 = EFI (format with FAT32).
 
 The EFI partition will be a bit bigger to save our gpg key. You do what you want from the remaining free space.
 
 ```
 # gdisk /dev/disk/by-id/usb-090c...
-  n # partition 1 [enter], from beginning [enter], [+2M], code [EF02]
-  n # partition 2 [enter], from beginning [enter], [+256M], code [EF00]
+  n # partition 1 [enter], from beginning [enter], [+256M], code [EF00]
   w
 ```
 

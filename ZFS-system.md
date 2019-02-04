@@ -117,7 +117,10 @@ Add a `swap` with a size of 2G (largely enough) and `zle` as compression (this i
       -o primarycache=metadata -o secondarycache=none
       -o com.sun:auto-snapshot=false zfsforninja/swap"
 
-Next, we chroot for install gentoo.
+Next, we chroot for install gentoo.  
+Filesystem is alrealy mounted at /mnt, but if you're pool and dataset has alrealy created, you have to import the pool with:
+
+    # zpool import -R /mnt zfsforninja
 
 | [< Previous](https://github.com/szorfein/Gentoo-ZFS/wiki/format) | [Next Step >](https://github.com/szorfein/Gentoo-ZFS/wiki/prepare-system) |
 |:--------------------------------|--------------------------------:|
