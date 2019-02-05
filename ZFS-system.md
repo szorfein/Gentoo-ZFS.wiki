@@ -20,7 +20,7 @@ Here, just change zfsforninja by what you want, i choose the same name than host
       -R /mnt zfsforninja \
       /dev/disk/by-id/ata-ST...
 
-For BIOS system, create the zpool on the 3 partition ( ex: `ata-ST...-part3` ).
+For non-encryption, the partition to choose is the partition created previously type `BF00`
 
 ## RAID-Z
 

@@ -197,6 +197,9 @@ CONFIG_MICROCODE=y
 CONFIG_MICROCODE_INTEL=y
 CONFIG_FIRMWARE_IN_KERNEL=y
 CONFIG_EXTRA_FIRMWARE="intel-ucode/06-37-09"
+```
+launch a `make olddefconfig` to develop `CONFIG_EXTRA_FIRMWARE_DIR` and return look the `.config`
+```txt
 CONFIG_EXTRA_FIRMWARE_DIR="/lib/firmware"
 ```
 

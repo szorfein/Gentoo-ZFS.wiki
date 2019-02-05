@@ -88,7 +88,7 @@ UEFI need a special EFI-Boot partition that will be formatted with FAT32, it req
   n # partition 1 [enter], from beginning [enter], [+256M], code [EF00]
   n # partition 2 [enter], from beginning [enter], [enter], code [BF00]
   w
- ```
+```
 
 ## Partition for encrypted system.
 

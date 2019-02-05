@@ -16,7 +16,7 @@ After it, you have the choice between:
     current-stage3-amd64-hardened+nomultilib
 
 Personnaly, i prefer the nomultilib version, you can always make a chroot 32 bit later if need but the choice is your :)   
-Choose one and download all the files that match ( .tar.xz , .tar.xz.CONTENTS , .tar.xz.DIGESTS , .tar.xz.DIGESTS.asc )
+Choose one and download all the files that match ( .tar.xz , .tar.xz.CONTENTS , .tar.xz.DIGESTS , .tar.xz.DIGESTS.asc ) and quit with by pressing 'q'.
 
 ## Verify the stage3
 
@@ -65,7 +65,7 @@ For encrypted system, umount flash device.
 
 **UEFI:**
 
-    # mount -t vfat /dev/disk/by-id/usb...-part2 /mnt/boot
+    # mount -t vfat /dev/disk/by-id/usb...-part1 /mnt/boot
 
 ## Config files
 
@@ -143,7 +143,7 @@ Modify the `sync-type`:
 sync-type = rsync
 ```
 
-Relaunch an update with rsync now:
+Relaunch an update with rsync now, rsync will download only new files:
 
     # emaint sync --auto
 

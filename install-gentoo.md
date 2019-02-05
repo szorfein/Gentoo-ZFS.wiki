@@ -2,12 +2,11 @@
 The full list of supported flags can be found with cat /proc/cpuinfo but we have to install app-portage/cpuid2cpuflags to find those used by gentoo:
 
     # emerge -av app-portage/cpuid2cpuflags
-    # cpuid2cpuflags
-      CPU_FLAGS_X86: mmx mmxext sse sse2 sse3 sse4_1 ssse3
+    # cpuid2cpuflags >> /etc/portage/make.conf
 
-And add the result to /etc/portage/make.conf
+Correct the line like bellow at the `/etc/portage/make.conf`, you replace `:` by `=` and add tilde too:
 
-    # echo 'CPU_FLAGS_X86="mmx mmxext sse sse2 sse3 sse4_1 ssse3"' >> /etc/portage/make.conf
+    CPU_FLAGS_X86="mmx mmxext sse sse2 sse3 sse4_1 ssse3"
 
 ## CFLAGS and other options - [ref](https://wiki.gentoo.org/wiki/Safe_CFLAGS) 
 Find the arch of your cpu.
@@ -18,10 +17,10 @@ Find the arch of your cpu.
 Create two files, they will serve us to find the good options.
 
     # touch native.cc march.cc
-    # gcc -fverbose-asm -march=native native.cc -S
 
 Compile them, replace `march` with the result above.
  
+    # gcc -fverbose-asm -march=native native.cc -S
     # gcc -fverbose-asm -march=silvermont march.cc -S
     # sed -i 1,/options\ enabled/d march.s
     # sed -i 1,/options\ enabled/d native.s
@@ -63,7 +62,7 @@ Now, this is `-mrdrnd`...
     # sed -i 1,/options\ enabled/d march.s
     # diff march.s native.s
 
-If output return nothing, gratz, you have finally found !!!
+When the output return nothing, that mean than you finally find.
 
 I'll add result to the `/etc/portage/make.conf` with `-O2 -pipe` always.
 
@@ -75,19 +74,17 @@ Voila, the cpu is now correctly configured.
 
 GCC need additionnal tricks, especially to limit the behavior of [Meltown & Spectre](https://meltdownattack.com/), or limit attack based on the stack, etc...
 
-According this [post](https://developers.redhat.com/blog/2018/03/21/compiler-and-linker-flags-gcc/). We can add some **SAFE** (tested) flags to gcc like:
+According this post about the [Red Hat devs](https://developers.redhat.com/blog/2018/03/21/compiler-and-linker-flags-gcc/). We can add some flags (tested on my last install) to gcc like:
 + `-D_FORTIFY_SOURCE=2` run-time buffer overflow detection
 + `-fstack-protector-strong`, stack smashing protector
-+ `-Wl,-z,defs`, detect and reject underlinking
 + `-Wl,-z,now`, disable lazy binding
 
 But do not enable all the flags of the earth, some may make the system unstable. Do not add `-fpie -Wl,-pie` globally too, many packages wont compile with this enable.  
-Enable a flags is an experimental feature.  
 
 So in my case, the CFLAGS line is like this:
 
 ```sh
-COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -fstack-protector-strong -fno-plt -Wl,-z,now"
+COMMON_FLAGS="-march=silvermont -mno-aes -mprfchw -mrdrnd -O2 -pipe -D_FORTIFY_SOURCE=2 -fstack-protector-strong -Wl,-z,now"
 ```
 
 ## Gentoolkit
@@ -102,24 +99,24 @@ We will add some use flags with this tool:
 
     # euse -E cryptsetup
 
-**For all**:
+And for all, add `pie` and `audit`
 
     # euse -E urandom pie audit
 
 ## Choose the right profile
 
-You can install my custom repository [ninjatools](https://github.com/szorfein/ninjatools), i've combine hardened and systemd profile if you whish use it.
-
-    # mkdir -p /usr/local/ninjatools
-    # wget -P /etc/portage/repos.conf/ https://raw.githubusercontent.com/szorfein/ninjatools/master/ninjatools.conf
-
-Next, we need `git` with `curl` support, be proud with `>` or `>>` symbols, there are differents :).
+Before install my repository [ninjatools](https://github.com/szorfein/ninjatools), we need to install `git` with `curl` support, be proud with `>` or `>>` symbols, there are differents :).
 
     # euse -p dev-vcs/git -E curl
     # echo 'CURL_SSL="openssl"' >> /etc/portage/make.conf
     # emerge -av dev-vcs/git
 
-And we sync our repository:
+Now create the directory `/usr/local/ninjatools` and grab the `ninjatools.conf`:
+
+    # mkdir -p /usr/local/ninjatools
+    # wget -P /etc/portage/repos.conf/ https://raw.githubusercontent.com/szorfein/ninjatools/master/ninjatools.conf
+
+We sync the repository:
 
     # emaint sync --repo ninjatools
     # eselect profile list
@@ -134,7 +131,7 @@ Activate a profile with (nomultilib here):
 
 Install the kernel source with `symlink`:
 
-    # echo "sys-kernel/gentoo-sources symlink" > /etc/portage/package.use/gentoo-sources
+    # euse -p sys-kernel/gentoo-sources -E symlink
     # emerge -av --oneshot sys-kernel/gentoo-sources
 
 ## Add RAM to help compile

@@ -10,7 +10,7 @@ We going to format boot partition (part2) to ext4:
 
 Format EFI partition (part2) to FAT32, the name (after -n) must be in capitals.
 
-    # mkfs.vfat -F32 -n EFI /dev/disk/by-id/ata-ST...-part2
+    # mkfs.vfat -F32 -n EFI /dev/disk/by-id/ata-ST...-part1
 
 Go to next [step](https://github.com/szorfein/Gentoo-ZFS/wiki/ZFS-system), we create our zpool.
 
@@ -27,7 +27,7 @@ For encryption, we create one directory for mount the key:
 
 **UEFI:** Format EFI to FAT32, the name EFI must be in capitals.
 
-    # mkfs.vfat -F32 -n EFI /dev/disk/by-id/usb-090c...-part2
+    # mkfs.vfat -F32 -n EFI /dev/disk/by-id/usb-090c...-part1
     # mount /dev/disk/by-id/usb-090c...-part2 /tmp/usb
 
 ## GPG key
