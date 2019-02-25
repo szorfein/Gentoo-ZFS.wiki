@@ -14,7 +14,7 @@ During the install, i will use `tmux` and `vim`, you can replace all command of 
 - **[Step 8](https://github.com/szorfein/Gentoo-ZFS/wiki/8.bootloader)** - Initrd & bootloader.
 - **[Step 9](https://github.com/szorfein/Gentoo-ZFS/wiki/9.configure)** - Configure Gentoo and reboot.  
 - **[Step 10](https://github.com/szorfein/Gentoo-ZFS/wiki/10.Xorg)** - Xorg.
-- **[Step 11](https://github.com/szorfein/Gentoo-ZFS/wiki/11.secure Boot)** - Enable the secure boot.  
+- **[Step 11](https://github.com/szorfein/Gentoo-ZFS/wiki/11.secure-boot)** - Enable the secure boot.  
 - **[Step 12](https://github.com/szorfein/Gentoo-ZFS/wiki/privacy)** - Privacy (optional).
 - **[Step 13](https://github.com/szorfein/Gentoo-ZFS/wiki/AppArmor)** - AppArmor (optional).
 - **[Step 14](https://github.com/szorfein/Gentoo-ZFS/wiki/SELinux)** - SELinux (optional).
